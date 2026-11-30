@@ -352,7 +352,7 @@ const el=document.getElementById("vcp"),V=window.VCP;
 if(!V||!V.state){el.innerHTML='<h1>小小白·波动收缩突破</h1><div class="bar"><span class="pill warn">暂无数据</span><span>Mac 上的波动收缩突破账户还没有运行过，或数据文件尚未上传。</span></div>';}
 else{
 const s=V.state,nav=V.nav||[],last=nav[nav.length-1]||{},r=+last.ret||0,br=+last.bench_ret||0,dd=+last.dd||0,nv=last.nav?+last.nav:+s.cash;
-const runs=V.runs||[],lr=runs[runs.length-1],st={ok:"成功",idle:"非交易日",failed:"失败",verify:"待核验"};
+const runs=V.runs||[],lr=runs[runs.length-1],st={ok:"成功",idle:"非交易日",failed:"失败",verify:"待核验",partial:"部分失败"};
 const T=V.tiers||{},L=T.list||[],C=T.count||{},pos=s.positions||[],orders=(s.plan&&s.plan.orders)||[];
 const sec=(title,body,sub)=>'<section class="card"><div class="head"><h2>'+title+'</h2>'+(sub?'<span class="muted small">'+sub+'</span>':'')+'</div>'+body+'</section>';
 const fold=(title,body)=>'<section class="card fold"><details><summary>'+title+'</summary><div class="fb">'+body+'</div></details></section>';
