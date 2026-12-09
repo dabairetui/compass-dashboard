@@ -247,6 +247,7 @@ polyline{stroke-linecap:round;stroke-linejoin:round}
 <script src="data/dashboard.js"></script>
 <script src="data/vcp.js"></script>
 <script>
+const bjT=(s,full)=>{const d=new Date(s);if(isNaN(d))return String(s||"");const t=new Date(d.getTime()+288e5).toISOString().replace("T"," ");return full?t.slice(0,16):t.slice(5,16)};/* 2026-12-09：时间统一显示北京时间 */
 (function(){
 const $=(h)=>{const d=document.createElement("div");d.innerHTML=h;return d.firstElementChild};
 const esc=(s)=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -311,7 +312,7 @@ let html='<div><h1>小小白·罗盘系统</h1><p class="muted small">全部为�
 html+='<div class="bar"><span>A股结算至 <b>'+mk.CN.last_date+'</b></span><span>美股结算至 <b>'+mk.US.last_date+'</b></span>'+
  '<span class="pill '+(D.ledger.ok?"ok":"bad")+'">账本'+(D.ledger.ok?"完整":"校验未通过")+'（'+D.ledger.records+' 条）</span>'+
  (lastRun?'<span class="pill '+(lastRun.status=="failed"?"bad":lastRun.status=="warn"?"warn":"ok")+'">最近运行：'+({ok:"成功",warn:"成功但有提示",failed:"失败",init:"首次建账",idle:"无新交易日"})[lastRun.status]+'</span>':'')+
- '<span class="muted small">页面生成 '+esc(D.generated_at.replace("T"," ").slice(0,16))+' UTC</span></div>';
+ '<span class="muted small">页面生成 '+esc(bjT(D.generated_at,1))+' 北京时间</span></div>';
 if(stale>5) html+='<div class="note bad">账本已有 '+stale+' 天没有结算新交易日。可能是 Mac 没开机或网络故障，运行记录里有原因。</div>';
 if(!D.ledger.ok) html+='<div class="note bad">账本哈希链校验未通过：'+esc(D.ledger.problems.join("；"))+'</div>';
 {const ro=D.review_open!=null?D.review_open:(D.review||[]).filter(x=>!x.resolved).length,rr=D.review_resolved!=null?D.review_resolved:(D.review||[]).filter(x=>x.resolved).length;
@@ -319,7 +320,7 @@ if(!D.ledger.ok) html+='<div class="note bad">账本哈希链校验未通过：'
  else if(rr) html+='<p class="muted small">人工核对：无待处理 · 已解决 '+rr+' 条</p>';}
 if(D.frozen&&D.frozen.length) html+='<div class="note">有标的被冻结待核（疑似拆分或分红）：'+D.frozen.map(x=>esc(x.name)+"（"+esc(x.why)+"）").join("；")+'</div>';
 html+=D.accounts.map(card).join("");
-html+='<section class="card"><h2>运行记录</h2>'+(D.runs.length?'<div class="tw"><table><tr><th>时间(UTC)</th><th>状态</th><th>说明</th></tr>'+D.runs.slice().reverse().slice(0,15).map(r=>'<tr><td>'+esc(r.ts.replace("T"," ").slice(5,16))+'</td><td class="'+(r.status=="failed"?"bad":r.status=="warn"?"warn":"ok")+'">'+({ok:"成功",warn:"提示",failed:"失败",init:"建账",idle:"无新日"})[r.status]+'</td><td style="white-space:normal;text-align:left">'+esc([].concat(r.warnings||[],r.notes||[]).slice(0,3).join("；")||r.note||"")+'</td></tr>').join("")+'</table></div>':'<p class="muted">还没有运行记录。</p>')+'<p class="muted small">失败和警告原样保留，不会被覆盖。</p></section>';
+html+='<section class="card"><h2>运行记录</h2>'+(D.runs.length?'<div class="tw"><table><tr><th>时间（北京）</th><th>状态</th><th>说明</th></tr>'+D.runs.slice().reverse().slice(0,15).map(r=>'<tr><td>'+esc(bjT(r.ts))+'</td><td class="'+(r.status=="failed"?"bad":r.status=="warn"?"warn":"ok")+'">'+({ok:"成功",warn:"提示",failed:"失败",init:"建账",idle:"无新日"})[r.status]+'</td><td style="white-space:normal;text-align:left">'+esc([].concat(r.warnings||[],r.notes||[]).slice(0,3).join("；")||r.note||"")+'</td></tr>').join("")+'</table></div>':'<p class="muted">还没有运行记录。</p>')+'<p class="muted small">失败和警告原样保留，不会被覆盖。</p></section>';
 if(D.replay&&D.replay.accounts){
   const R=D.replay.accounts;
   html+='<section class="card"><h2>历史回放（非正式业绩）</h2><div class="note">这是用过去的月末价格把同一套规则重走一遍，用来了解规则的脾气。规则是在看过这段历史之后才定下的，所以结果必然偏乐观，不能当作未来收益的依据。正式业绩只看上面的账户。</div><div class="tw"><table><tr><th>账户</th><th>区间</th><th>策略</th><th>回撤</th><th>对照</th><th>回撤</th><th>基准</th><th>回撤</th></tr>'+Object.values(R).map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+r.start+'→'+r.end+'</td><td class="'+cls(r.strategy.total)+'">'+pct(r.strategy.total,1)+'</td><td>'+(r.strategy.mdd*100).toFixed(1)+'%</td><td class="'+cls(r.control.total)+'">'+pct(r.control.total,1)+'</td><td>'+(r.control.mdd*100).toFixed(1)+'%</td><td class="'+cls(r.benchmark.total)+'">'+pct(r.benchmark.total,1)+'</td><td>'+(r.benchmark.mdd*100).toFixed(1)+'%</td></tr>').join("")+'</table></div><p class="muted small">回放简化：月末收盘价换仓，不含月内止损/降档/回撤刹车。</p></section>';
