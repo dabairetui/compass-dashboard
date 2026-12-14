@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<title>小小白·模拟账户</title>
+<title>Claude 制作｜小小白模拟账户</title>
 <style>
 /* 小小白·模拟账户看板 —— 参照 iOS 27 液态玻璃设计：浮动玻璃标签栏、大标题折叠导航、圆角分组列表、玻璃透明度三档可调 */
 :root{
@@ -61,7 +61,7 @@ body{margin:0;color:var(--ink);font-family:var(--font);font-size:15px;line-heigh
   background:var(--glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat));
   border-bottom:.5px solid var(--sep);opacity:0;transform:translateY(-6px);transition:opacity .25s var(--ease),transform .35s var(--ease);pointer-events:none}
 .navbar.on{opacity:1;transform:none;pointer-events:auto}
-.navbar .nt{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navbar .nt{max-width:70%;font-size:clamp(14px,4vw,17px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gbtn{position:fixed;z-index:31;top:calc(env(safe-area-inset-top,0px) + 6px);right:max(14px,env(safe-area-inset-right,0px));width:36px;height:36px;border-radius:50%;border:0;
   background:var(--glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat));
   box-shadow:var(--glass-shadow),inset 0 .5px 0 var(--glass-edge);color:var(--blue);display:grid;place-items:center;cursor:pointer;transition:transform .3s var(--spring)}
@@ -72,6 +72,8 @@ body{margin:0;color:var(--ink);font-family:var(--font);font-size:15px;line-heigh
 .wrap{max-width:720px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:34px}
 .wrap>*{min-width:0}
 .wrap>div:first-child,.wrap>header:first-child{padding:0 4px}
+.system-origin{display:block;font-size:13px;line-height:1.35;font-weight:600;letter-spacing:.03em;color:var(--muted);margin-bottom:3px}
+#vcp h1{font-size:clamp(22px,7.7vw,34px)}
 h1{font:700 34px/1.12 var(--font-d);letter-spacing:.005em;margin:0 0 2px;text-wrap:balance}
 h2{font:700 20px/1.25 var(--font-d);margin:0;letter-spacing:-.01em}
 h3{font:600 13px/1.3 var(--font);letter-spacing:0;color:var(--label2);margin:0 0 6px;text-transform:none}
@@ -228,12 +230,12 @@ polyline{stroke-linecap:round;stroke-linejoin:round}
 <div class="navbar" id="navbar" aria-hidden="true"><span class="nt" id="navtitle">小小白</span></div>
 <button class="gbtn" id="gbtn" type="button" aria-label="外观设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor" stroke="none"/></svg></button>
 <div class="wrap" id="app"><h1>罗盘</h1><p class="muted">正在读取账本数据……</p></div>
-<div class="wrap" id="vcp" hidden><h1>波动收缩突破</h1><p class="muted">正在读取账本数据……</p></div>
+<div class="wrap" id="vcp" hidden><h1>Cvcp · 波动收缩突破</h1><p class="muted">正在读取账本数据……</p></div>
 <div class="wrap" id="bd" hidden><h1>冰点低吸短线</h1><p class="muted">正在读取账本数据……</p></div>
 <nav class="tabbar" id="tabbar" aria-label="账户切换">
   <span class="lens" id="lens" aria-hidden="true"></span>
   <a href="#" data-view="app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>罗盘</a>
-  <a href="#vcp" data-view="vcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l4-6 3 3 4-8 3 5 4-3"/><path d="M3 21h18"/></svg>收缩突破</a>
+  <a href="#vcp" data-view="vcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l4-6 3 3 4-8 3 5 4-3"/><path d="M3 21h18"/></svg>Cvcp</a>
   <a href="#bd" data-view="bd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/></svg>冰点短线</a>
 </nav>
 <div class="scrim" id="scrim"></div>
@@ -354,7 +356,7 @@ function chart(nav){
   g+='<text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="var(--muted)">'+nav[0].date+'</text><text x="'+(W-R)+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+nav[n].date+'</text>';
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="账户净值与沪深300基金对比" style="width:100%;height:auto">'+g+'<polyline fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" points="'+pl(b)+'"/><polyline fill="none" stroke="var(--accent)" stroke-width="2.2" points="'+pl(a)+'"/></svg><div class="legend"><span style="color:var(--accent)">━ 账户</span><span>┅ 沪深300基金</span><span>起点＝100</span></div>'}
 const el=document.getElementById("vcp"),V=window.VCP;
-if(!V||!V.state){el.innerHTML='<h1>小小白·波动收缩突破</h1><div class="bar"><span class="pill warn">暂无数据</span><span>Mac 上的波动收缩突破账户还没有运行过，或数据文件尚未上传。</span></div>';}
+if(!V||!V.state){el.innerHTML='<h1>Cvcp · 波动收缩突破</h1><div class="bar"><span class="pill warn">暂无数据</span><span>Mac 上的波动收缩突破账户还没有运行过，或数据文件尚未上传。</span></div>';}
 else{
 const s=V.state,nav=V.nav||[],last=nav[nav.length-1]||{},r=+last.ret||0,br=+last.bench_ret||0,dd=+last.dd||0,nv=last.nav?+last.nav:+s.cash;
 const runs=V.runs||[],lr=runs[runs.length-1],st={ok:"成功",idle:"非交易日",failed:"失败",verify:"待核验",partial:"部分失败"};
@@ -368,7 +370,7 @@ const stk=(c,n)=>{const nm=n||NM[c];return nm?'<b>'+esc(nm)+'</b> <small class="
 const sec=(title,body,sub)=>'<section class="card"><div class="head"><h2>'+title+'</h2>'+(sub?'<span class="muted small">'+sub+'</span>':'')+'</div>'+body+'</section>';
 const fold=(title,body)=>'<section class="card fold"><details><summary>'+title+'</summary><div class="fb">'+body+'</div></details></section>';
 const tierName={1:"一档",2:"二档",3:"三档",4:"缺数据"};
-let h='<header class="vh"><div><h1>小小白·波动收缩突破</h1><p class="muted small">纯模拟交易，不连接券商 · 初始 '+f2(V.initial_cash)+' 元</p></div><div class="vpills"><span class="pill">结算至 '+esc(s.last_settled||"—")+'</span>'+(lr?'<span class="pill '+(lr.status=="failed"?"bad":lr.status=="ok"?"ok":"warn")+'">'+(st[lr.status]||esc(lr.status))+'</span>':'')+(s.market_ok===false?'<span class="pill warn">弱市：风险减半·最多2只</span>':'<span class="pill ok">强市</span>')+'</div></header>';
+let h='<header class="vh"><div><h1>Cvcp · 波动收缩突破</h1><p class="muted small">纯模拟交易，不连接券商 · 初始 '+f2(V.initial_cash)+' 元</p></div><div class="vpills"><span class="pill">结算至 '+esc(s.last_settled||"—")+'</span>'+(lr?'<span class="pill '+(lr.status=="failed"?"bad":lr.status=="ok"?"ok":"warn")+'">'+(st[lr.status]||esc(lr.status))+'</span>':'')+(s.market_ok===false?'<span class="pill warn">弱市：风险减半·最多2只</span>':'<span class="pill ok">强市</span>')+'</div></header>';
 h+='<section class="card hero"><div class="hnav"><span>净资产</span><b>'+f2(nv)+'</b><em class="'+cls(r)+'">'+pct(r)+'</em></div><div class="kv"><div><span>沪深300基金</span><b class="'+cls(br)+'">'+pct(br)+'</b></div><div><span>超额</span><b class="'+cls(r-br)+'">'+pct(r-br)+'</b></div><div><span>当前回撤</span><b>'+(dd*100).toFixed(2)+'%</b></div><div><span>持仓</span><b>'+pos.length+' 只</b></div><div><span>现金</span><b>'+f2(s.cash)+'</b></div></div>'+chart(nav)+'</section>';
 let plan=orders.length?'<ul class="plan">'+orders.map(o=>o.side=="买入"?'<li><b class="pos">买入</b> '+stk(o.code,o.name)+' · '+esc(o.shares)+' 股 · 开盘价 ≤ '+esc(o.max_buy||"")+' 时成交 · 止损 '+esc(o.stop)+' · 枢轴 '+esc(o.pivot)+'</li>':'<li><b class="neg">卖出</b> '+stk(o.code,o.name)+' · 全部 · '+esc(o.reason)+'</li>').join("")+'</ul>':'<p>下一交易日<b>不下单</b>。'+(C[1]?'有 '+C[1]+' 只离突破 3% 以内，收盘放量越过枢轴即出信号。':'观察池中暂时没有临近突破的形态。')+'</p>';
 h+=sec('下一交易日计划',plan,'冻结于 '+esc(s.plan&&s.plan.frozen_at||"—"));
@@ -385,13 +387,13 @@ const sumBar='<div class="tsum"><div class="t1"><b>'+(C[1]||0)+'</b><span>一档
 const filt='<div class="flt" role="group" aria-label="筛选"><button data-f="all" aria-pressed="true">全部</button><button data-f="t12">一二档</button><button data-f="strong">强势延续</button></div>';
 h+=fold('买卖时机怎么判断（先看这里）','<ol class="how"><li><b>先选强股：</b>每周五从全市场重选观察池，平时每天收盘后把新满足趋势条件的股票补进来。</li><li><b>等它歇脚：</b>强股创新高后不追，等它横盘整理，回撤一次比一次小、成交量缩下来——这时卖的人越来越少。</li><li><b>画出买点：</b>整理区间最后一个高点叫“枢轴”（图上红色虚线），最后一个低点就是“止损”（绿色虚线）。</li><li><b>放量突破才买：</b>某天收盘站上枢轴（不超过3%）、成交量放大到平时1.5倍以上，第二天开盘买入。</li><li><b>先想好怎么卖：</b>跌到止损无条件卖；赚到1倍风险就把止损提到成本（不分批卖）；之后跌破20日线全部卖出。</li><li><b>控制每笔亏损：</b>每笔最多亏账户1%（现在弱市0.5%），所以止损越远、买得越少。</li></ol><p class="muted small">每只股票点开后有逐项点评：现在处在哪一步、具体在什么价格和成交量条件下会买、买多少、怎么卖。</p>');
 h+=sec('观察池排名',sumBar+filt+(L.length?'<ol class="rank">'+L.map(row).join("")+'</ol>'+(L.length>20?'<button class="more" type="button">展开全部 '+L.length+' 只</button>':''):'<p class="muted">暂无观察池数据</p>')+'<p class="muted small">点任意一行展开近 70 日日线（含枢轴、止损和整理区间），并可跳转东方财富、雪球看实时行情。'+esc(T.note||'')+'</p>','共 '+L.length+' 只 · 行情 '+esc(T.asof||"")+' · 筛选 '+esc((s.watchlist_date||"").slice(0,10)));
-h+=fold('最新盘后报告'+(V.report?'（'+esc(V.report.name.replace(".md",""))+'）':''),'<div class="md">'+(V.report?md(V.report.text):'<p class="muted">暂无</p>')+'</div>');
+h+=fold('Cvcp · 最新盘后报告'+(V.report?'（'+esc(V.report.name.replace(".md",""))+'）':''),'<div class="md"><strong>【Claude 制作｜Cvcp】</strong>'+(V.report?md(V.report.text):'<p class="muted">暂无</p>')+'</div>');
 const tr=(V.trades||[]).slice().reverse();
 h+=fold('全部成交（'+tr.length+' 笔）',tr.length?'<div class="tw"><table><tr><th>日期</th><th>股票</th><th>方向</th><th>价格</th><th>股数</th><th>费用</th><th>原因</th></tr>'+tr.map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+stk(t.code,t.name)+'</td><td class="'+(t.side=="买入"?"pos":"neg")+'">'+esc(t.side)+'</td><td>'+esc(t.price)+'</td><td>'+esc(t.shares)+'</td><td>'+esc(t.fee)+'</td><td style="text-align:left">'+esc(t.reason)+'</td></tr>').join("")+'</table></div>':'<p class="muted">暂无成交。</p>');
 const BT=V.backtest,BP=V.bt_progress;
 {let b='';if(BP)b+='<p class="muted small">回测数据：已下载 '+esc(BP.have)+' / '+esc(BP.total)+' 只（'+esc(BP.stop)+'，'+esc(BP.run_at)+'）</p><div class="prog"><i style="width:'+Math.min(100,BP.have/BP.total*100).toFixed(1)+'%"></i></div>';
 if(BT){b+='<div class="tw"><table><tr><th>识别方法</th><th>可成交</th><th>胜率</th><th>平均R</th><th>持有天数</th><th>期末净值</th><th>最大回撤</th><th>同期沪深300</th></tr>';for(const k of Object.keys(BT)){const x=BT[k];if(!x||typeof x!=='object'||!x['识别方法'])continue;b+='<tr><td>'+esc(x['识别方法'])+'</td><td>'+esc(x['可成交笔数'])+'</td><td>'+(x['胜率']==null?'—':(x['胜率']*100).toFixed(0)+'%')+'</td><td>'+esc(x['平均R'])+'</td><td>'+esc(x['平均持有天数'])+'</td><td>'+f2(x['组合期末净值'])+'</td><td>'+(x['组合最大回撤']*100).toFixed(1)+'%</td><td>'+(x['基准区间涨跌']==null?'—':pct(x['基准区间涨跌']))+'</td></tr>'}b+='</table></div>'}else b+='<p class="muted small">数据下完后自动回测，结果显示在这里。</p>';h+=fold('历史回测',b);}
-if(V.weekly)h+=fold('周度趋势筛选（'+esc(V.weekly.name.replace("weekly-","").replace(".md",""))+'）','<div class="md">'+md(V.weekly.text)+'</div>');
+if(V.weekly)h+=fold('Cvcp · 周度趋势筛选（'+esc(V.weekly.name.replace("weekly-","").replace(".md",""))+'）','<div class="md"><strong>【Claude 制作｜Cvcp】</strong>'+md(V.weekly.text)+'</div>');
 h+=fold('运行记录',runs.length?'<div class="tw"><table><tr><th>时间</th><th>状态</th><th>说明</th></tr>'+runs.slice().reverse().slice(0,15).map(x=>'<tr><td>'+esc(x.ts_bj.slice(5))+'</td><td class="'+(x.status=="failed"?"bad":x.status=="ok"?"ok":"warn")+'">'+(st[x.status]||esc(x.status))+'</td><td style="white-space:normal;text-align:left">'+esc(x.note)+'</td></tr>').join("")+'</table></div>':'<p class="muted">暂无</p>');
 h+=fold('规则摘要（'+esc((V.rules_version||"").split("（")[0])+'）','<div class="md"><ul><li>选股：全市场沪深主板＋创业板，周线趋势模板（价&gt;10/30/40周线、40周线上行、距52周高≤25%、高于52周低30%、半年强于沪深300），每周五重建、每天盘后增补。</li><li>形态：近65日高点后整理10~65天；按波段高低点找收缩，右侧逐级缩小至少1次，首段≤35%、末段≤12%；最近5日均量不高于50日均量；枢轴＝末次收缩高点，止损＝末次收缩低点（≤10%）。</li><li>信号：收盘放量≥1.5倍50日均量、收盘在枢轴至枢轴×1.03之间；次日开盘成交，高开超3%或跌回枢轴下放弃。</li><li>风控：单笔风险1%（弱市0.5%、最多2只），单股≤25%，最多5只，总仓≤90%；回撤10%风险减半，15%暂停。</li><li>关注：每天按市值四档（≥1000亿、300-1000亿、100-300亿、&lt;100亿）各列3只重点关注，不足用“只差1条”的预备股补位（不交易）；档位温度计记录各档周线趋势通过率，④档20日内低于1%后升破2%推送“小盘回暖”提醒。</li><li>卖出：触及止损；达到1R止损移到成本（不分批）；买入3日内跌回枢轴；持有5天后破20日线。</li><li>费用：佣金万3最低5元、过户费万0.1、卖出印花税万5、双边滑点0.1%。</li></ul></div>');
 el.innerHTML=h;
@@ -439,13 +441,24 @@ applyScheme();applyGlass();mq.addEventListener&&mq.addEventListener("change",app
 /* 标签栏玻璃透镜 */
 let cur=null;
 function moveLens(v){const a=links.find(l=>l.dataset.view===v);if(!a)return;lens.style.width=a.offsetWidth+"px";lens.style.transform="translateX("+(a.offsetLeft-5)+"px)"}
-function title(v){const h=views[v].querySelector("h1");return h?h.textContent.replace(/^小小白·/,""):"小小白"}
+// 仅变更展示名，保留原 #vcp 链接、数据接口和历史记录。
+const systemNames={app:"罗盘系统",vcp:"Cvcp",bd:"冰点低吸短线"};
+for(const [key,view] of Object.entries(views)){
+  const heading=view.querySelector("h1");
+  if(!heading)continue;
+  const origin=document.createElement("span");
+  origin.className="system-origin";
+  origin.textContent="Claude 制作 · 小小白";
+  heading.textContent=key==="vcp"?"Cvcp · 波动收缩突破":systemNames[key];
+  heading.prepend(origin);
+}
 function show(){
   const v=location.hash==="#vcp"?"vcp":location.hash==="#bd"?"bd":"app";
   const dx=cur==null?0:(order.indexOf(v)>order.indexOf(cur)?24:-24);
   for(const k in views)views[k].hidden=(k!==v);
   links.forEach(a=>a.dataset.view===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  moveLens(v);navtitle.textContent=title(v);
+  moveLens(v);navtitle.textContent="Claude · "+systemNames[v];
+  document.title="Claude 制作｜"+systemNames[v]+" · 小小白";
   const el=views[v];if(cur!==v&&!RM){el.style.setProperty("--dx",dx+"px");el.classList.remove("view-in");void el.offsetWidth;el.classList.add("view-in")}
   cur=v;window.scrollTo(0,0);observe(el);countUp(el);drawLines(el);onScroll();
 }
