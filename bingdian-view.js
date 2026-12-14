@@ -66,10 +66,3 @@ h+=fold('运行记录',runs.length?'<div class="tw"><table><tr><th>交易日</th
 h+='<p class="muted small" style="text-align:center">数据生成于 '+bj(B.generated_at)+'（北京时间）</p>';
 el.innerHTML=h;
 })();
-
-// The legacy publisher replaces index.html. Keep the separate Cvcp view available on that template.
-if (document.querySelector('#vcp .rank') && !document.querySelector('script[src="cvcp-rank.js"]')) {
-  const cvcpView = document.createElement('script');
-  cvcpView.src = 'cvcp-rank.js';
-  document.head.append(cvcpView);
-}
