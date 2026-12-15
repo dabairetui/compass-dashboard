@@ -48,7 +48,7 @@
 @media (max-width:725px){
   #vcp .cv-board .rk{grid-template-columns:27px minmax(0,1fr) 56px 98px;grid-template-areas:"no nm mv ms" "no tr tr st";gap:3px 6px}
   #vcp .cv-board .rk .no{align-self:start;padding-top:1px}
-  #vcp .cv-board .st{text-align:right;font-size:11px;justify-self:end;grid-column:3/5;white-space:nowrap}
+  #vcp .cv-board .st{text-align:right;font-size:11px;justify-self:end;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #vcp .cv-board .spk{display:none}
   #vcp .cv-board .rk:after{left:38px}
   #vcp .cv-board .tsum div{flex-wrap:wrap;gap:2px 5px;padding:6px 8px}
@@ -63,7 +63,7 @@
   #vcp .cr-track{gap:4px}
   #vcp .cr-track svg{width:39px}
   #vcp .cr-series{gap:2px}
-  #vcp .cr-ten{font-size:10px}
+  #vcp .cr-ten{display:none}
   #vcp .cr-move small{font-size:11px}
 }
 @media (max-width:384px){
@@ -87,10 +87,15 @@
 #vcp .cv-board .rk .cr-track svg{flex-shrink:1;min-width:0}
 #vcp .cv-board .rk .cr-move small{color:color-mix(in srgb,var(--ink) 66%,transparent)}
 @media (max-width:725px){
-  #vcp .cv-board .rk .cr-track{justify-self:start;max-width:calc(100% - 12px)}
+  #vcp .cv-board .rk .cr-track{justify-self:start;max-width:100%;min-width:0}
+  #vcp .cr-series{font-variant-numeric:tabular-nums;letter-spacing:-.15px}
 }
 #vcp .cr-follow{font-size:12px;line-height:1.55;padding:0;background:var(--bg);border-radius:10px}
 #vcp .cr-follow summary{padding:9px 8px;color:var(--blue);cursor:pointer}
 #vcp .cr-list{padding:0 10px 10px;color:var(--label2)}
 #vcp .cr-list strong{display:block;margin:8px 0 3px;color:var(--ink)}
 #vcp .cr-follow-row{display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap;padding:3px 0;font-variant-numeric:tabular-nums}
+@media (max-width:365px){
+  #vcp .cv-board .rk .cr-track svg{display:none}
+  #vcp .cv-board .rk .cr-series{font-size:10px;gap:1px}
+}
