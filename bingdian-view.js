@@ -66,3 +66,24 @@ h+=fold('运行记录',runs.length?'<div class="tw"><table><tr><th>交易日</th
 h+='<p class="muted small" style="text-align:center">数据生成于 '+bj(B.generated_at)+'（北京时间）</p>';
 el.innerHTML=h;
 })();
+
+// All three panels share this entry point in the Mac-generated HTML.
+// Keep display names independent of whether a day's rankings are available.
+(() => {
+  const names = {app:'C罗盘系统', vcp:'Cvcp', bd:'C冰点低吸短线'};
+  for (const [id,name] of Object.entries(names)) {
+    const title = document.querySelector('#'+id+' h1');
+    if (title) title.textContent = name;
+    const label = document.querySelector('a[data-view="'+id+'"]')?.lastChild;
+    if (label?.nodeType === 3) label.textContent = id==='app'?'C罗盘':id==='bd'?'C冰点短线':name;
+  }
+  const refresh = () => {
+    document.title = (location.hash==='#vcp'?names.vcp:location.hash==='#bd'?names.bd:names.app)+' · 小小白';
+  };
+  refresh();
+  window.addEventListener('hashchange',refresh);
+  if (!document.querySelector('#vcp .rank') || document.querySelector('script[src="cvcp-rank.js"]')) return;
+  const script=document.createElement('script');
+  script.src='cvcp-rank.js';
+  document.head.append(script);
+})();
