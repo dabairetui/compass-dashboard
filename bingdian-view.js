@@ -11,7 +11,7 @@ const bj=s=>{const m=String(s||"").match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/)
 const stk=(c,n)=>'<b>'+esc(n)+'</b> <small class="muted">'+esc(c)+'</small>';
 const sec=(t,b,sub)=>'<section class="card"><div class="head"><h2>'+t+'</h2>'+(sub?'<span class="muted small">'+sub+'</span>':'')+'</div>'+b+'</section>';
 const fold=(t,b)=>'<section class="card fold"><details><summary>'+t+'</summary><div class="fb">'+b+'</div></details></section>';
-if(!B||!B.state){el.innerHTML='<h1>小小白·冰点低吸短线</h1><div class="bar"><span class="pill warn">暂无数据</span><span>冰点短线账户还没有生成看板数据。</span></div>';return}
+if(!B||!B.state){el.innerHTML='<h1>C冰点低吸短线</h1><div class="bar"><span class="pill warn">暂无数据</span><span>冰点短线账户还没有生成看板数据。</span></div>';return}
 const S=B.state,G=B.gate||{},P=B.plan||{},R=B.rules||{},th=G.threshold==null?-0.01:G.threshold;
 const nav=B.nav||[],last=nav[nav.length-1]||[],br=last[2]==null?null:last[2];
 function curve(rows,label){
@@ -37,7 +37,7 @@ function gateChart(hs){
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="近'+n+'个交易日冰点读数" style="width:100%;height:auto">'+g+'</svg><div class="legend"><span style="color:var(--down)">█ 到冰点（≤ '+(th*100).toFixed(0)+'%）</span><span>近 '+n+' 个交易日到冰点 '+hits+' 天</span></div>';
 }
 const paused=S.paused,ex=br==null?null:S.ret-br;
-let h='<header class="vh"><div><h1>小小白·冰点低吸短线</h1><p class="muted small">纯模拟交易，不连接券商 · 初始 '+f2(B.capital)+' 元 · '+md(B.opened_on)+' 开户</p></div><div class="vpills"><span class="pill">结算至 '+esc(S.last_day)+'</span><span class="pill '+(paused?'bad':'ok')+'">'+(paused?'回撤到 10%，暂停新开仓':'正常运行')+'</span></div></header>';
+let h='<header class="vh"><div><h1>C冰点低吸短线</h1><p class="muted small">纯模拟交易，不连接券商 · 初始 '+f2(B.capital)+' 元 · '+md(B.opened_on)+' 开户</p></div><div class="vpills"><span class="pill">结算至 '+esc(S.last_day)+'</span><span class="pill '+(paused?'bad':'ok')+'">'+(paused?'回撤到 10%，暂停新开仓':'正常运行')+'</span></div></header>';
 h+='<section class="card hero"><div class="hnav"><span>净资产</span><b>'+f2(S.equity)+'</b><em class="'+cls(S.ret)+'">'+pct(S.ret)+'</em></div><div class="kv"><div><span>同期沪深300</span><b class="'+cls(br)+'">'+pct(br)+'</b></div><div><span>超额</span><b class="'+cls(ex)+'">'+pct(ex)+'</b></div><div><span>当前回撤</span><b>'+(S.dd*100).toFixed(2)+'%</b></div><div><span>最大回撤</span><b>'+(S.mdd*100).toFixed(2)+'%</b></div><div><span>持仓</span><b>'+(B.positions||[]).length+' / '+(R.slots||5)+'</b></div><div><span>已平仓</span><b>'+S.closed+' 笔'+(S.closed?' · 赚 '+S.wins:'')+'</b></div></div></section>';
 const hs=G.history||[],today=hs[hs.length-1];
 h+=sec('冰点读数',(today?'<div class="hnav" style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b class="big '+cls(today[1])+'">'+pct(today[1])+'</b><span class="muted">'+esc(today[0])+' 股票池 '+today[2]+' 只的平均涨跌 · 冰点线 '+(th*100).toFixed(0)+'% · '+(today[1]<=th?'<b class="neg">到了</b>':'没到')+'</span></div>':'')+gateChart(hs)+'<p class="muted small">股票池每个交易日收盘后从全市场按规则重算：主板＋创业板，剔除 ST 和退市股、上市不足 120 天、近 20 日日均成交额不足 1 亿元、股价低于 3 元、当天没成交的股票。</p>','只有到冰点的第二天才挂单');
