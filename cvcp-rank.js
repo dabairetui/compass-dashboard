@@ -31,7 +31,7 @@
   board.dataset.history = 'v2';
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'cvcp-rank.css';
+  css.href = 'cvcp-rank.css' + (document.currentScript?.src.match(/\?v=[.0-9]+$/)?.[0] || '');
   const ready = new Promise(resolve => {
     css.onload = () => resolve(true);
     css.onerror = () => resolve(false);
