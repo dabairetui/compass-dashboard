@@ -21,6 +21,7 @@
     if (valid(codes)) for (const x of t.list) if (x.name) names[x.code]=x.name;
     return valid(codes) ? codes : null;
   }
+  let full = null;
   const names = Object.create(null);
   const history = Object.create(null);
   history[today] = snapshot(v,today);
@@ -114,7 +115,7 @@
   const toggle = make('summary','');
   const list = make('div','cr-list');
   tracking.append(toggle,list);
-  summary.after(tracking);
+  if (!root.classList.contains('cf-live')) summary.after(tracking);
   function updateTracking(ranks) {
     const current = ranks[ranks.length-1], prev = ranks[ranks.length-2];
     const lostTop = prev ? [...prev.keys()].slice(0,10).filter(c => (current.get(c)||Infinity)>10) : [];
@@ -147,11 +148,12 @@
       const prev = a[a.length-2] ?? null, diff = prev - stock.rank;
       const entrant = stock.rank<=10 && prev!==null && (!prev || prev>10);
       if (entrant) top++;
-      const returned = prev===0 && a.slice(0,-2).some(n => n>0);
+      const old = full?.changes?.[today]?.entries?.find(e=>e.code===stock.code);
+      const returned = prev===0 && (old?.kind==='return'||a.slice(0,-2).some(n => n>0));
       if (prev===0) added++;
       if (returned) returns++;
       const tone = prev===null?'missing':!prev?'new':diff>0?'up':diff<0?'down':'flat';
-      const label = prev===null?'待核':!prev?(returned?'重回榜':'新入榜'):diff>0?'↑'+diff:diff<0?'↓'+(-diff):'持平';
+      const label = prev===null?'待核':!prev?(returned?'重回榜':old?.kind==='first'?'首次入榜':'首见待核'):diff>0?'↑'+diff:diff<0?'↓'+(-diff):'持平';
       move.title = (prev?'上一交易日第'+prev+'名，':'')+label;
       move.className = 'cr-move cr-'+tone;
       move.replaceChildren(make('b','',label),make('small','',prev===null?'昨缺数据':prev?'昨 '+prev:'昨未入池'));
@@ -175,7 +177,7 @@
     if (history[prevDate]) summary.append(make('b','','新入榜 '+added+(returns?'（含回榜 '+returns+'）':'')+' · 新进前十 '+top));
     if (absent.length) summary.append(make('span','cr-warn',(loading?'补读中 ':'缺排名 ')+absent.map(md).join('、')+'（?）'));
     const foot = card.querySelector(':scope > p.muted');
-    if (foot && !foot.querySelector('.cr-note')) foot.prepend(make('span','cr-note','昨指上一交易日。排名从左到右，– 表示未入池，? 表示缺数据。新入榜含重新入池。近五日内曾入池、昨日未入池、今日再入池的标为重回榜。新进前十含新入榜。'));
+    if (foot && !foot.querySelector('.cr-note')) foot.prepend(make('span','cr-note','昨指上一交易日。排名从左到右，– 表示未入池，? 表示缺数据。新入榜含重新入池。重回榜按完整历史核实，历史不足标首见待核。新进前十含新入榜。'));
   }
   draw(days.some(d=>!history[d]));
   for (const n of nodes) {
@@ -193,7 +195,10 @@
       const r = await fetch('data/cvcp-history.json', {cache:'no-cache',signal:controller.signal});
       if (!r.ok) return;
       const data = await r.json();
-      if (!dayOK(data?.asof) || !data?.ranks) return;
+      if (data?.asof !== today || !data?.ranks || !valid(data.ranks[today]) ||
+          data.ranks[today].join(',') !== history[today].join(',')) return;
+      if(data.schema===3 && data.changes?.[today] && Array.isArray(data.follow) &&
+         Array.isArray(data.offList) && Array.isArray(data.funnel)) full=data;
       for (const d of days) {
         const codes = data.ranks[d];
         if (d === today || !valid(codes)) continue;
@@ -203,6 +208,7 @@
     } catch {} finally {
       clearTimeout(timer);
       draw();
+      root.dispatchEvent(new CustomEvent("cvcp-history",{detail:full}));
     }
   }
   await fill();
