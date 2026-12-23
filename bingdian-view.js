@@ -36,17 +36,32 @@ function gateChart(hs){
   const hits=hs.filter(r=>r[1]<=th).length;
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="近'+n+'个交易日冰点读数" style="width:100%;height:auto">'+g+'</svg><div class="legend"><span style="color:var(--down)">█ 到冰点（≤ '+(th*100).toFixed(0)+'%）</span><span>近 '+n+' 个交易日到冰点 '+hits+' 天</span></div>';
 }
+const runs=(B.runs||[]).slice().reverse();
+const adjusted=runs.some(r=>r.day===S.last_day&&r.post_close);
+const add=R.limit_add_cents?'后再加 '+(R.limit_add_cents/100).toFixed(2)+' 元':'';
 const pos=B.positions||[],tr=(B.trades||[]).slice().reverse();
 const bought=pos.filter(p=>p.entry_day===S.last_day).length;
 const sold=tr.filter(t=>t.exit_day===S.last_day).length;
 const paused=S.paused,ex=br==null?null:S.ret-br;
 let h='<header class="vh"><div><h1>小小白·冰点低吸短线</h1><p class="muted small">纯模拟交易，不连接券商 · 初始 '+f2(B.capital)+' 元 · '+md(B.opened_on)+' 开户</p></div><div class="vpills"><span class="pill">结算至 '+esc(S.last_day)+'</span><span class="pill '+(paused?'bad':'ok')+'">'+(paused?'回撤到 10%，暂停新开仓':'正常运行')+'</span></div></header>';
 h+='<section class="card hero"><div class="hnav"><span>净资产</span><b>'+f2(S.equity)+'</b><em class="'+cls(S.ret)+'">'+pct(S.ret)+'</em></div><div class="kv"><div><span>同期沪深300</span><b class="'+cls(br)+'">'+pct(br)+'</b></div><div><span>超额</span><b class="'+cls(ex)+'">'+pct(ex)+'</b></div><div><span>当前回撤</span><b>'+(S.dd*100).toFixed(2)+'%</b></div><div><span>最大回撤</span><b>'+(S.mdd*100).toFixed(2)+'%</b></div><div><span>持仓</span><b>'+pos.length+' / '+(R.slots||5)+'</b></div><div><span>已平仓</span><b>'+S.closed+' 笔'+(S.closed?' · 赚 '+S.wins:'')+'</b></div></div>'+
-  '<p class="small">'+md(S.last_day)+' 已结算 · 买入 <b>'+bought+'</b> 笔 · 卖出 <b>'+sold+'</b> 笔</p></section>';
+  '<p class="small">'+md(S.last_day)+(adjusted?' 收盘后追溯模拟':' 已结算')+' · 买入 <b>'+bought+'</b> 笔 · 卖出 <b>'+sold+'</b> 笔</p>'+
+  (adjusted?'<p class="small muted">挂单价每股上调 '+(R.limit_add_cents/100).toFixed(2)+' 元，保留下穿 0.2% 的条件。</p>':'')+'</section>';
+if(pos.length){
+  const cell=(a,b)=>'<td style="padding:7px 3px">'+a+'<br><small class="muted">'+b+'</small></td>';
+  const rows=pos.map(p=>'<tr>'+cell('<b>'+esc(p.name)+'</b>',esc(p.code))+
+    cell(p.shares.toLocaleString('zh-CN'),md(p.entry_day))+
+    cell((p.buy??p.price).toFixed(2),p.price.toFixed(4))+cell(p.last.toFixed(2),p.stop.toFixed(2))+
+    cell('<b class="'+cls(p.net_pnl??p.pnl_pct)+'">'+(p.net_pnl==null?'—':f2(p.net_pnl))+'</b>',pct(p.pnl_pct))+'</tr>').join('');
+  h+=sec('已买入持仓','<div class="tw"><table><tr>'+['股票<br>代码','股数<br>买入日','成交<br>成本','收盘<br>止损','净浮盈亏<br>较成本'].map(t=>'<th style="padding:4px 3px">'+t+'</th>').join('')+'</tr>'+rows+'</table></div>'+
+    '<p class="muted small">净浮盈亏已扣买入费用和滑点。下一交易日跌到成本下方 6% 止损，否则收盘卖出。停牌或一字跌停顺延。</p>',
+    '可用现金 '+f2(S.cash)+' 元');
+}
 const hs=G.history||[],today=hs[hs.length-1];
-h+=sec('冰点读数',(today?'<div class="hnav" style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b class="big '+cls(today[1])+'">'+pct(today[1])+'</b><span class="muted">'+esc(today[0])+' 股票池 '+today[2]+' 只的平均涨跌 · 冰点线 '+(th*100).toFixed(0)+'% · '+(today[1]<=th?'<b class="neg">到了</b>':'没到')+'</span></div>':'')+gateChart(hs)+'<p class="muted small">股票池每个交易日收盘后从全市场按规则重算：主板＋创业板，剔除 ST 和退市股、上市不足 120 天、近 20 日日均成交额不足 1 亿元、股价低于 3 元、当天没成交的股票。</p>','只有到冰点的第二天才挂单');
+h+=sec(B.plan?'冰点读数':'上次冰点读数',(today?'<div class="hnav" style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b class="big '+cls(today[1])+'">'+pct(today[1])+'</b><span class="muted">'+esc(today[0])+' 股票池 '+today[2]+' 只的平均涨跌 · 冰点线 '+(th*100).toFixed(0)+'% · '+(today[1]<=th?'<b class="neg">到了</b>':'没到')+'</span></div>':'')+gateChart(hs)+'<p class="muted small">股票池每个交易日收盘后从全市场按规则重算：主板＋创业板，剔除 ST 和退市股、上市不足 120 天、近 20 日日均成交额不足 1 亿元、股价低于 3 元、当天没成交的股票。</p>','只有到冰点的第二天才挂单');
 let pb;
-if(!P.gate_hit)pb='<p>'+md(P.made_on)+' 未到冰点，下一交易日<b>不挂单</b>。</p>';
+if(!B.plan)pb='<p>等待全市场收盘数据，再计算冰点读数和下一交易日计划。</p>';
+else if(!P.gate_hit)pb='<p>'+md(P.made_on)+' 未到冰点，下一交易日<b>不挂单</b>。</p>';
 else{
   const it=P.items||[];
   // 冻结限价以分计，显示未除权时满足下穿条件的最高整分价。
@@ -54,17 +69,16 @@ else{
   const row=(x,k)=>'<tr><td style="padding-right:2px">'+(k+1)+'</td><td style="text-align:left;padding-left:4px"><b>'+esc(x.name)+'</b><br><small class="muted">'+esc(x.code)+'</small></td><td>'+Number(x.limit).toFixed(2)+'</td><td><b>'+gate(x.limit)+'</b></td><td class="'+cls(x.r5)+'">'+pct(x.r5,1)+'</td></tr>';
   const hd='<tr><th style="padding-right:2px">序</th><th style="text-align:left;padding-left:4px">股票</th><th>挂单价</th><th>门槛价</th><th>近5日</th></tr>';
   pb=(paused?'<div class="note bad">账户已暂停开仓，以下名单仅供记录。</div>':'<p>已触发冰点 · 拟挂 '+it.length+' 只，最多买入 '+R.slots+' 只，每只约 '+f2(S.equity/R.slots)+' 元。</p>')+
-    '<p class="small muted">挂单价取 '+md(P.made_on)+' 收盘价的 95%，向下取到分。次日最低价须不高于门槛价（挂单价再下浮 0.2%），除权除息时折算。</p>'+
+    '<p class="small muted">挂单价取 '+md(P.made_on)+' 收盘价的 95%，向下取到分'+add+'。次日最低价须不高于门槛价（挂单价再下浮 0.2%），除权除息时折算。</p>'+
     '<div class="tw"><table>'+hd+it.slice(0,10).map(row).join("")+'</table></div>'+
     (it.length>10?'<details><summary class="muted small">展开其余 '+(it.length-10)+' 只</summary><div class="tw"><table>'+hd+it.slice(10).map((x,k)=>row(x,k+10)).join("")+'</table></div></details>':'');
 }
-h+=sec('下一交易日计划',pb,'冻结于 '+bj(P.frozen_at)+' · 哈希 '+esc(String(P.sha256||"").slice(0,10)));
-if(pos.length)h+=sec('已买入持仓','<div class="tw"><table><tr><th style="text-align:left">股票</th><th>买入日</th><th>股数</th><th>成本</th><th>现价</th><th>止损</th><th>盈亏</th></tr>'+pos.map(p=>'<tr><td style="text-align:left">'+stk(p.code,p.name)+'</td><td>'+md(p.entry_day)+'</td><td>'+p.shares.toLocaleString()+'</td><td>'+p.price.toFixed(2)+'</td><td>'+p.last.toFixed(2)+'</td><td>'+p.stop.toFixed(2)+'</td><td class="'+cls(p.pnl_pct)+'">'+pct(p.pnl_pct,1)+'</td></tr>').join("")+'</table></div><p class="muted small">买入后的下一个交易日卖出：跌到成本 -6% 止损，否则按收盘价卖出；一字跌停或停牌卖不出就顺延。</p>');
-const empty=pos.length?'已买入 '+pos.length+' 只，尚未平仓。详见上方持仓。':'截至 '+md(S.last_day)+' 尚无买入记录。';
+h+=sec('下一交易日计划',pb,!B.plan?'待生成':'冻结于 '+bj(P.frozen_at)+' · 哈希 '+esc(String(P.sha256||"").slice(0,10)));
+const empty=pos.length?'已买入 '+pos.length+' 只，尚未平仓。':'截至 '+md(S.last_day)+' 尚无买入记录。';
 h+=sec('已平仓明细',tr.length?'<div class="tw"><table><tr><th style="text-align:left">股票</th><th>买入</th><th>买入价</th><th>卖出</th><th>卖出价</th><th>原因</th><th>盈亏</th></tr>'+tr.map(t=>'<tr><td style="text-align:left">'+stk(t.code,t.name)+'</td><td>'+md(t.entry_day)+'</td><td>'+Number(t.buy).toFixed(2)+'</td><td>'+md(t.exit_day)+'</td><td>'+Number(t.sell).toFixed(2)+'</td><td>'+esc(t.why)+'</td><td class="'+cls(t.ret)+'">'+pct(t.ret,1)+'<br><small>'+(t.pnl>0?'+':'')+Math.round(t.pnl).toLocaleString()+' 元</small></td></tr>').join("")+'</table></div>':'<p class="muted">'+empty+'</p>',tr.length?'共 '+tr.length+' 笔 · 赚钱 '+S.wins+' 笔':'');
 h+=sec('净值曲线',curve(nav,"账户"),'自 '+md(B.opened_on)+' 开户起');
 const RP=B.replay;
-if(RP){let b='<div class="note">这是把同一套规则放到过去的真实行情里重走一遍，用来了解规则的脾气。规则是看过这段行情后才定的，结果偏乐观，不能当作未来收益。正式业绩只看上面的账户。</div>';
+if(RP){let b='<div class="note">按各交易日的规则回放，不含收盘后追溯调整。规则制定时已参考过这段行情，回放收益可能偏高。</div>';
   const bend=RP.curve.length?RP.curve[RP.curve.length-1][2]:null;
   b+='<div class="kv"><div><span>回放收益</span><b class="'+cls(RP.ret)+'">'+pct(RP.ret,1)+'</b></div><div><span>同期沪深300</span><b class="'+cls(bend)+'">'+pct(bend,1)+'</b></div><div><span>最大回撤</span><b>'+(RP.mdd*100).toFixed(1)+'%</b></div><div><span>交易</span><b>'+RP.trades+' 笔 · 胜率 '+(RP.win*100).toFixed(0)+'%</b></div><div><span>每笔平均</span><b class="'+cls(RP.avg_ret)+'">'+pct(RP.avg_ret)+'</b></div><div><span>止损</span><b>'+RP.stops+' 笔</b></div></div>';
   b+=curve(RP.curve,"历史回放");
@@ -72,9 +86,8 @@ if(RP){let b='<div class="note">这是把同一套规则放到过去的真实行
   const tl=(RP.trade_list||[]).slice().reverse();
   if(tl.length)b+='<details><summary class="muted small">回放的全部 '+tl.length+' 笔交易</summary><div class="tw"><table><tr><th style="text-align:left">股票</th><th>买入</th><th>买入价</th><th>卖出</th><th>卖出价</th><th>原因</th><th>收益</th></tr>'+tl.map(t=>'<tr><td style="text-align:left">'+stk(t[3],t[2])+'</td><td>'+md(t[0])+'</td><td>'+Number(t[4]).toFixed(2)+'</td><td>'+md(t[1])+'</td><td>'+Number(t[5]).toFixed(2)+'</td><td>'+esc(t[6])+'</td><td class="'+cls(t[7])+'">'+pct(t[7],1)+'</td></tr>').join("")+'</table></div></details>';
   h+=sec('历史回放（非正式业绩）',b,md(RP.start)+' → '+md(RP.end)+' · '+RP.days+' 个交易日');}
-h+=fold('规则摘要（方案A，2026-12-12 大白选定）','<div class="md"><ul><li>股票池：每个交易日收盘后从全市场重算，主板＋创业板，剔除 ST 和退市股、上市不足 120 天、近 20 日日均成交额不足 1 亿元、股价低于 3 元、当天没成交的股票。</li><li>冰点开关：股票池当天平均涨跌 ≤ -1% 才给下一交易日挂单，否则不挂单。</li><li>选股：股票池里近 20 日波动最低的 30%，按近 5 日涨跌从低到高取前 50 只。</li><li>买入：限价 = 收盘价 × 95%，次日最低价下穿限价 0.2% 才算成交，成交价 = 开盘价和限价中较低的一个；一字板、停牌不成交。最多 5 只，每只约总资产的 1/5。</li><li>卖出：买入后的下一个交易日卖出；跌到成本 -6% 止损，否则按收盘价卖出。</li><li>风控：总资产从高点回撤 10% 暂停新开仓，等大白确认后恢复。</li><li>费用：佣金万3最低5元、过户费十万分之一、卖出印花税万5、双边滑点 0.1%。</li><li>计划在生成当天冻结并记录哈希，第二天只按冻结计划结算，不补造成交。</li></ul></div>');
-const runs=(B.runs||[]).slice().reverse();
-h+=fold('运行记录',runs.length?'<div class="tw"><table><tr><th>交易日</th><th>运行时间（北京）</th><th>说明</th></tr>'+runs.map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+bj(r.ran_at||r.resumed_at)+'</td><td style="text-align:left">'+(r.opened?'开户':r.resumed_at?'确认后恢复新开仓':r.catch_up?'补跑':'正常结算')+'</td></tr>').join("")+'</table></div>':'<p class="muted">暂无</p>');
+h+=fold('规则摘要（方案A）','<div class="md"><ul><li>股票池：每个交易日收盘后从全市场重算，主板＋创业板，剔除 ST 和退市股、上市不足 120 天、近 20 日日均成交额不足 1 亿元、股价低于 3 元、当天没成交的股票。</li><li>冰点开关：股票池当天平均涨跌 ≤ -1% 才给下一交易日挂单，否则不挂单。</li><li>选股：股票池里近 20 日波动最低的 30%，按近 5 日涨跌从低到高取前 50 只。</li><li>挂单价按收盘价的 95% 向下取到分'+add+'。次日最低价须下穿限价至少 0.2%，按开盘价和限价中的低价模拟成交。一字板、停牌不成交。最多 5 只，每只约总资产的 1/5。</li><li>卖出：买入后的下一个交易日卖出；跌到成本 -6% 止损，否则按收盘价卖出。</li><li>风控：总资产从高点回撤 10% 暂停新开仓，等大白确认后恢复。</li><li>费用：佣金万3最低5元、过户费十万分之一、卖出印花税万5、双边滑点 0.1%。</li><li>每日按冻结计划结算。经授权的收盘后追溯模拟单独记录，不纳入历史回放。</li></ul></div>');
+h+=fold('运行记录',runs.length?'<div class="tw"><table><tr><th>交易日</th><th>运行时间（北京）</th><th>说明</th></tr>'+runs.map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+bj(r.ran_at||r.resumed_at)+'</td><td style="text-align:left">'+(r.post_close?'收盘后追溯模拟':r.opened?'开户':r.resumed_at?'确认后恢复新开仓':r.catch_up?'补跑':'正常结算')+'</td></tr>').join("")+'</table></div>':'<p class="muted">暂无</p>');
 h+='<p class="muted small" style="text-align:center">数据生成于 '+bj(B.generated_at)+'（北京时间）</p>';
 el.innerHTML=h;
 })();
