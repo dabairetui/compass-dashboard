@@ -29,7 +29,7 @@ test('Missing previous session never rolls back to an older list',()=>{
 test('Do not relabel a stale, mismatched, incomplete or malformed export',()=>{
   for(const change of [x=>x.asof=fri,x=>x.rows[0].rank=4,x=>x.history[mon].reverse(),
     x=>x.rows[1].tier='2',x=>x.rows[1].code='bad',x=>x.coverage.evaluated=0,
-    x=>x.rows[1].close='<img>',x=>x.history[mon][1]=a,x=>x.pending=[a]]){
+    x=>x.rows[1].close='<img>',x=>x.history[mon][1]=a,x=>x.pending=[a],x=>x.formalCount=50]){
     const x=fixture();change(x);assert.equal(daily.prepare(x,v),null);
   }
   assert.equal(daily.prepare(fixture(),{...v,initial_cash:100000}),null);
@@ -42,12 +42,12 @@ test('Unexpected properties never flow to chart or numeric HTML interpolations',
   assert.equal(row.chg,null);assert.equal(row.ret26,null);assert(!row.ind_rank);assert(!row.review.buy);
   assert.deepEqual(row.k,[]);assert(!row.base_len);
 });
-test('Use latest remote first then verified same-day local only',async()=>{
+test('Use same-origin first and reject any stale remote snapshot',async()=>{
   const urls=[];
-  const request=async url=>({ok:true,json:()=>{urls.push(url);return url.startsWith('https:')?{...fixture(),asof:fri}:fixture()}});
+  const request=async url=>({ok:true,json:()=>{urls.push(url);return url.includes('api.github.com')?fixture():{...fixture(),asof:fri}}});
   const result=await daily.load(v,request);
-  assert.equal(result.today,mon);assert.match(urls[0],/cvcp-daily-state/);assert.match(urls[1],/api.github.com.*ref=cvcp-daily-state/);
-  assert.equal(urls[2],'data/cvcp-daily.json');
+  assert.equal(result.today,mon);assert.equal(urls[0],'data/cvcp-daily.json');
+  assert.match(urls[1],/raw.githubusercontent.com.*main/);assert.match(urls[2],/api.github.com.*ref=main/);
   const viaApi=await daily.load(v,async(url,options)=>{
     if(!url.startsWith('https://api.github.com')||options.headers.Accept!=='application/vnd.github.raw+json')return {ok:false};
     return {ok:true,json:fixture};

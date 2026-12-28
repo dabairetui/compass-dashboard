@@ -40,7 +40,7 @@ const run=async(browser,width,mode)=>{
   await page.locator('#vcp .cv-board[data-mode="'+(daily?'daily':'formal')+'"] .cr-summary').waitFor();
   assert.equal(await page.locator('#vcp h1').innerText(),'Cvcp');
   assert.equal(await page.title(),'Cvcp · 小小白');
-  assert.equal(attempts.at(-1),daily?mode:'local');
+  assert.equal(attempts.at(-1),daily?mode:'api');
   const sub=await board.locator('.head .muted').innerText();
   assert(sub.includes(list.length+' 只'));assert(sub.includes(daily?'更新':'日筛待核'));
   const rows=board.locator('.rk');
@@ -51,6 +51,13 @@ const run=async(browser,width,mode)=>{
     assert.equal(await first.locator('.no').innerText(),'1');
     assert((await first.locator('.nm').innerText()).includes(list[0].name));
     if(list.length>=5)assert(await rows.evaluateAll(a=>a[4].getBoundingClientRect().bottom-a[0].getBoundingClientRect().top<500));
+    if(daily && list.some(x=>x.tier===4&&x.close>0)){
+      const last=board.locator('.rk.t4').first();
+      assert.equal(await last.locator('.tc').innerText(),'待评级');
+      await last.click();
+      await board.locator('.kp .cr-detail').waitFor();
+      await last.click();
+    }
     await first.click();
     await board.locator('.kp .cr-detail').waitFor();
     await board.locator('[data-f="t12"]').click();

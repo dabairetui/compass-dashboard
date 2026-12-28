@@ -1,8 +1,8 @@
 // Daily research is a separate snapshot. Never mutate window.VCP or its trading history.
 (() => {
   'use strict';
-  const remote = 'https://raw.githubusercontent.com/dabairetui/compass-dashboard/cvcp-daily-state/data/cvcp-daily.json';
-  const api='https://api.github.com/repos/dabairetui/compass-dashboard/contents/data/cvcp-daily.json?ref=cvcp-daily-state';
+  const remote = 'https://raw.githubusercontent.com/dabairetui/compass-dashboard/main/data/cvcp-daily.json';
+  const api='https://api.github.com/repos/dabairetui/compass-dashboard/contents/data/cvcp-daily.json?ref=main';
   const day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
   const code = c => typeof c === 'string' && /^(sh|sz)\d{6}$/.test(c);
   const unique = a => Array.isArray(a) && a.every(code) && a.length === new Set(a).size;
@@ -10,7 +10,9 @@
   const str = x => typeof x === 'string' ? x : '';
   function prepare(data,v) {
     const today=v?.state?.last_settled;
-    if (!day(today) || v.initial_cash!==1000000 || v.tiers?.asof!==today || v.nav?.at(-1)?.date!==today ||
+    if ((data?.formalCount!=null && data.formalCount!==v?.tiers?.list?.length) ||
+        (v?.state?.watchlist_date && data?.weekly!==v.state.watchlist_date.slice(0,10)) ||
+        !day(today) || v.initial_cash!==1000000 || v.tiers?.asof!==today || v.nav?.at(-1)?.date!==today ||
         data?.schema!==1 || data.asof!==today || !day(data.weekly) || data.weekly>today ||
         !Array.isArray(data.rows) || !unique(data.pending||[]) || !Array.isArray(data.exits||[])) return null;
     const c=data.coverage;
@@ -42,7 +44,7 @@
       const name=names[r.code]=str(r.name)||x?.name||names[r.code]||r.code.slice(2);
       const volr=num(r.volr)??(same?x.volr:null);
       const review=compatible?x.review:null;
-      const verdict=review?.verdict||['','临近突破','正在收缩','暂未成形','行情待核'][r.tier];
+      const verdict=review?.verdict||(r.tier===4&&r.close>0?'形态待评级':'')||['','临近突破','正在收缩','暂未成形','行情待核'][r.tier];
       const plan=[pivot?'枢轴 '+pivot:'',stop?'参考防守 '+stop:'',volr!=null?'量比 '+volr+' 倍':''].filter(Boolean).join(' · ');
       return {code:r.code,name,rank:r.rank,tier:r.tier,close:num(r.close),chg:num(r.chg)??(same?x.chg:null),
         ret26:num(r.ret26),dist:num(r.dist)??(compatible?x.dist:null),volr,status,k,verdict,
@@ -65,11 +67,11 @@
       exits.set(x.code,{code:x.code,last:x.last,left:x.left,close:num(x.close),reason:str(x.reason)});
     }
     for(const key of removed)if(exits.get(key)?.left!==today)exits.set(key,{code:key,last:prev,left:today});
-    return {today,weekly:data.weekly,coverage:c,rows,names,history,pending:[...pending],
+    return {today,formalThrough:day(data.formalThrough)?data.formalThrough:null,weekly:data.weekly,coverage:c,rows,names,history,pending:[...pending],
       comparable:!!previous,added,removed,returns,exits:[...exits.values()].sort((a,b)=>b.left.localeCompare(a.left))};
   }
   async function load(v,request=fetch) {
-    for(const url of [remote,api,'data/cvcp-daily.json']){
+    for(const url of ['data/cvcp-daily.json',remote,api]){
       const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),3500);
       try{
         const headers=url===api?{Accept:'application/vnd.github.raw+json'}:{};

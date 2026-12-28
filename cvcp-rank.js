@@ -68,9 +68,12 @@
     const scope=make('details','cr-scope');
     const c=daily.coverage, pending=daily.pending.length;
     const confirmed=daily.weekly===today && weekly===today && new Date(today+'T12:00:00Z').getUTCDay()===5;
-    const status=confirmed?'周五正式确认 · 仅观察':'周中按未收周重算，仅观察';
-    scope.append(make('summary','',status+' · '+(pending?'待核 '+pending+' 只 · ':'')+'覆盖明细'),
-      make('p','','行情覆盖 '+c.quotes+' / '+c.universe+' 只，参与评估 '+c.evaluated+' 只，缺数 '+c.missing+' 只。'),
+    const status=confirmed?'周五正式确认':'按本周最新收盘重筛';
+    const unrated=daily.rows.filter(x=>x.tier===4).length;
+    scope.append(make('summary','',status+' · '+(unrated?'待评级 '+unrated+' 只 · ':'')+(pending?'待核 '+pending+' 只 · ':'')+'覆盖明细'),
+      make('p','','行情覆盖 '+c.quotes+' / '+c.universe+' 只，参与评估 '+c.evaluated+' 只，资料待核 '+c.missing+' 只。'),
+      make('p','','周中按最新收盘暂算本周周线。近 20 个交易日日均成交额至少 5000 万元，40 周均线与 4 周前比较。复权和周线口径可能与正式引擎略有差异。'),
+      make('p','','沿用正式形态评级，新入榜但未评级的股票仅供观察。'+(daily.formalThrough&&days[0]<=daily.formalThrough?md(daily.formalThrough)+' 及以前的排名沿用原正式榜。':'')),
       make('p','','正式周筛 '+(dayOK(weekly)?v.state.watchlist_date:'待核')+'。正式榜 '+originalCodes.length+' 只，模拟交易仅执行主账冻结计划。'));
     if(pending)scope.append(make('p','cr-warn','上日入榜、本日资料不足，不计移出：'+daily.pending.map(k=>names[k]||k.slice(2)).join('、')));
     count.before(scope);
@@ -87,6 +90,7 @@
     const stock = (daily?.rows || v.tiers.list)[i];
     const name = li.querySelector('.nm');
     const tag = li.querySelector('.tc');
+    if (tag && daily && stock.tier===4 && stock.close>0) tag.textContent='待评级';
     if (tag && name) name.querySelector('b')?.append(tag);
     const code = name?.querySelector('small');
     if (code) {
