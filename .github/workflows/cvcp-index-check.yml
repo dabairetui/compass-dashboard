@@ -1,0 +1,29 @@
+name: Cvcp benchmark and quote verification
+on:
+  push:
+    branches: [cvcp-daily-screen-20261228]
+    paths: ['.github/workflows/cvcp-index-check.yml']
+permissions:
+  contents: read
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request as u, json, concurrent.futures as cf
+          def check(url):
+              try:
+                  with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=15) as r: b=r.read()
+                  if url.startswith('https://qt.'):
+                      print(url,b.decode('gb18030')[:102])
+                  elif 'gtimg' in url:
+                      d=json.loads(b)['data']
+                      x=d[next(iter(d))]
+                      print(url,[(k,len(x[k]),x[k][-1][:9]) for k in ('day','qfqday','qfqweek','week') if k in x])
+                  else: print(url,len(b),b[:116])
+              except Exception as e: print(url,str(e)[:135])
+          with cf.ThreadPoolExecutor(4) as pool:
+              list(pool.map(check,['https://web.ifzq.gtimg.cn/appstock/app/kline/kline?param=sh510300,day,,,260','https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh601107,day,,,300,qfq','https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh510300,week,,,60,qfq','https://qt.gtimg.cn/q=sh601107,sz000415','https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=80&sort=symbol&asc=1&node=hs_a&symbol=&_s_r_a=page']))
+          PY
