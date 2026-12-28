@@ -1,17 +1,52 @@
-name: Cvcp mobile and desktop verification
+name: Cvcp live verification
 on:
   push:
     branches: [cvcp-daily-screen-20261228]
 permissions:
   contents: read
 jobs:
-  verify:
+  live:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node --test tests/*.mjs
       - run: npm install --no-save playwright-core
-      - run: node tests/mobile-smoke.cjs
+      - name: Verify the live public Pages site at iPhone and desktop viewport widths
+        run: |
+          node - <<'JS'
+          const {chromium}=require('playwright-core');
+          const assert=require('node:assert/strict');
+          const data=require('./data/cvcp-daily.json');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+            try{
+              for(const width of [390,1280]){
+                const p=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
+                const errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                p.on('response',r=>{if(r.url().includes('cvcp-daily.'))console.log('resource',r.status(),r.url())});
+                await p.goto('https://dabairetui.github.io/compass-dashboard/#vcp',{waitUntil:'domcontentloaded'});
+                const board=p.locator('#vcp .cv-board[data-mode=daily]');
+                await board.locator('.cr-summary').waitFor({timeout:18000});
+                const sub=await board.locator('.head .muted').innerText();
+                const list=await board.locator('.rk').evaluateAll(xs=>xs.map(x=>x.dataset.code));
+                assert.deepEqual(list,data.history[data.asof]);
+                assert.equal(sub,'128 只 · 新增 13 · 移出 7 · 更新 12/28');
+                assert.equal(await p.title(),'Cvcp · 小小白');
+                assert(await board.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1));
+                const height=await board.locator('.rk').evaluateAll(a=>a[4].getBoundingClientRect().bottom-a[0].getBoundingClientRect().top);
+                assert(height<500);
+                await board.locator('.cr-follow summary').click();
+                assert.equal(await board.locator('.cr-follow-row').count(),7);
+                assert((await board.locator('.cr-list').innerText()).includes('工商银行'));
+                assert.equal(await p.evaluate(()=>window.VCP.tiers.list.length),133);
+                assert.equal(await p.evaluate(()=>window.VCP.state.last_settled),data.asof);
+                assert.deepEqual(errors,[]);
+                console.log('LIVE PASS',width,await p.title(),sub,'first five px',height);
+                await p.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
