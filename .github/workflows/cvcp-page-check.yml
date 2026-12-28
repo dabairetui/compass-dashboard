@@ -1,0 +1,17 @@
+name: Cvcp mobile and desktop verification
+on:
+  push:
+    branches: [cvcp-daily-screen-20261228]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/*.mjs
+      - run: npm install --no-save playwright-core
+      - run: node tests/mobile-smoke.cjs

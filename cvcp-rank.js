@@ -27,9 +27,11 @@
   history[today] = snapshot(v,today);
   if (!history[today]) return;
   const card = board.closest('section');
-  const rows = [...board.querySelectorAll('.rk')];
+  let rows = [...board.querySelectorAll('.rk')];
   if (!card || rows.length !== v.tiers.list.length || rows.some((li,i) => li.dataset.code !== history[today][i])) return;
   board.dataset.history = 'v2';
+  const dailyJob = board.renderDaily && window.CvcpDaily?.load(v);
+  const originalCodes = history[today];
   const css = document.createElement('link');
   css.rel = 'stylesheet';
   css.href = 'cvcp-rank.css' + (document.currentScript?.src.match(/\?v=[.0-9]+$/)?.[0] || '');
@@ -50,11 +52,39 @@
   const md = d => d.slice(5).replace('-','/');
   const subtitle = card.querySelector('.head .muted');
   const weekly = (v.state.watchlist_date || '').slice(0,10);
-  if (subtitle) subtitle.textContent = history[today].length+' 只 · 行情 '+md(today)+(dayOK(weekly)?' · 周筛 '+md(weekly):'');
+  const heading=card.querySelector('.head h2');
+  const daily=await dailyJob;
+  if(daily){
+    Object.assign(names,daily.names);
+    Object.assign(history,daily.history);
+    board.renderDaily(daily.rows);
+    rows=[...board.querySelectorAll('.rk')];
+    card.dataset.mode='daily';
+    if(heading)heading.textContent='每日观察榜';
+    const moved=daily.comparable?'新增 '+daily.added.length+' · 移出 '+daily.removed.length:'新增、移出待核';
+    if(subtitle)subtitle.textContent=rows.length+' 只 · '+moved+' · 更新 '+md(today);
+    const count=card.querySelector('.tsum');
+    count.querySelectorAll('b').forEach((n,i)=>n.textContent=daily.rows.filter(x=>x.tier===i+1).length);
+    const scope=make('details','cr-scope');
+    const c=daily.coverage, pending=daily.pending.length;
+    const confirmed=daily.weekly===today && weekly===today && new Date(today+'T12:00:00Z').getUTCDay()===5;
+    const status=confirmed?'周五正式确认 · 仅观察':'周中按未收周重算，仅观察';
+    scope.append(make('summary','',status+' · '+(pending?'待核 '+pending+' 只 · ':'')+'覆盖明细'),
+      make('p','','行情覆盖 '+c.quotes+' / '+c.universe+' 只，参与评估 '+c.evaluated+' 只，缺数 '+c.missing+' 只。'),
+      make('p','','正式周筛 '+(dayOK(weekly)?v.state.watchlist_date:'待核')+'。正式榜 '+originalCodes.length+' 只，模拟交易仅执行主账冻结计划。'));
+    if(pending)scope.append(make('p','cr-warn','上日入榜、本日资料不足，不计移出：'+daily.pending.map(k=>names[k]||k.slice(2)).join('、')));
+    count.before(scope);
+    if(!rows.length)board.before(make('p','muted small','今日无符合日筛条件的股票。'));
+    root.dispatchEvent(new CustomEvent('cvcp-daily',{detail:daily}));
+  } else {
+    card.dataset.mode='formal';
+    if(heading)heading.textContent='正式观察池';
+    if(subtitle)subtitle.textContent='日筛待核 · 正式榜 '+originalCodes.length+' 只 · 行情 '+md(today);
+  }
   const summary = make('div','cr-summary');
   board.before(summary);
   const nodes = rows.map((li,i) => {
-    const stock = v.tiers.list[i];
+    const stock = (daily?.rows || v.tiers.list)[i];
     const name = li.querySelector('.nm');
     const tag = li.querySelector('.tc');
     if (tag && name) name.querySelector('b')?.append(tag);
@@ -115,9 +145,26 @@
   const toggle = make('summary','');
   const list = make('div','cr-list');
   tracking.append(toggle,list);
-  if (!root.classList.contains('cf-live')) summary.after(tracking);
+  if (daily || !root.classList.contains('cf-live')) summary.after(tracking);
   function updateTracking(ranks) {
     const current = ranks[ranks.length-1], prev = ranks[ranks.length-2];
+    if(daily){
+      const show=k=>(names[k]||k.slice(2))+' '+k.slice(2);
+      toggle.textContent='日榜进出与离榜跟踪 · '+(daily.comparable?'回榜 '+daily.returns.length+' · ':'')+'离榜未回 '+daily.exits.length;
+      list.replaceChildren();
+      for(const [title,ids] of [['新增（不含回榜）',daily.added.filter(k=>!daily.returns.includes(k))],['重回榜单',daily.returns]]){
+        if(ids.length)list.append(make('strong','',title),make('p','',ids.map(show).join('、')));
+      }
+      if(daily.exits.length)list.append(make('strong','','离榜后持续跟踪'));
+      for(const x of daily.exits){
+        const el=make('div','cr-follow-row');
+        el.append(make('b','',show(x.code)),make('span','',md(x.last)+' 在榜 · '+md(x.left)+' 移出'),
+          make('span','cr-follow-more',(x.reason||'离榜原因待核')+' · 最新收盘 '+(x.close??'待核')));
+        list.append(el);
+      }
+      if(!list.childElementCount)list.append(make('p','',daily.comparable?'暂无新增或待跟踪离榜股。':'相邻交易日记录待核。'));
+      return;
+    }
     const lostTop = prev ? [...prev.keys()].slice(0,10).filter(c => (current.get(c)||Infinity)>10) : [];
     const exits = new Map();
     for (let i=1;i<days.length;i++) {
@@ -148,12 +195,12 @@
       const prev = a[a.length-2] ?? null, diff = prev - stock.rank;
       const entrant = stock.rank<=10 && prev!==null && (!prev || prev>10);
       if (entrant) top++;
-      const old = full?.changes?.[today]?.entries?.find(e=>e.code===stock.code);
-      const returned = prev===0 && (old?.kind==='return'||a.slice(0,-2).some(n => n>0));
+      const old = !daily && full?.changes?.[today]?.entries?.find(e=>e.code===stock.code);
+      const returned = prev===0 && (daily?daily.returns.includes(stock.code):old?.kind==='return'||a.slice(0,-2).some(n => n>0));
       if (prev===0) added++;
       if (returned) returns++;
       const tone = prev===null?'missing':!prev?'new':diff>0?'up':diff<0?'down':'flat';
-      const label = prev===null?'待核':!prev?(returned?'重回榜':old?.kind==='first'?'首次入榜':'首见待核'):diff>0?'↑'+diff:diff<0?'↓'+(-diff):'持平';
+      const label = prev===null?'待核':!prev?(returned?'重回榜':daily?'新增':old?.kind==='first'?'首次入榜':'首见待核'):diff>0?'↑'+diff:diff<0?'↓'+(-diff):'持平';
       move.title = (prev?'上一交易日第'+prev+'名，':'')+label;
       move.className = 'cr-move cr-'+tone;
       move.replaceChildren(make('b','',label),make('small','',prev===null?'昨缺数据':prev?'昨 '+prev:'昨未入池'));
@@ -174,12 +221,14 @@
     updateTracking(ranks);
     const absent = days.filter(d=>!history[d]);
     summary.replaceChildren(make('span','','近'+days.length+'日排名 · '+md(days[0])+'–'+md(today)));
-    if (history[prevDate]) summary.append(make('b','','新入榜 '+added+(returns?'（含回榜 '+returns+'）':'')+' · 新进前十 '+top));
+    if (daily && history[prevDate]) summary.append(make('b','','新进前十 '+top));
+    else if (history[prevDate]) summary.append(make('b','','新入榜 '+added+(returns?'（含回榜 '+returns+'）':'')+' · 新进前十 '+top));
     if (absent.length) summary.append(make('span','cr-warn',(loading?'补读中 ':'缺排名 ')+absent.map(md).join('、')+'（?）'));
     const foot = card.querySelector(':scope > p.muted');
-    if (foot && !foot.querySelector('.cr-note')) foot.prepend(make('span','cr-note','昨指上一交易日。排名从左到右，– 表示未入池，? 表示缺数据。新入榜含重新入池。重回榜按完整历史核实，历史不足标首见待核。新进前十含新入榜。'));
+    if (daily && foot)foot.textContent='按档位排序。点开查看个股详情，昨指上一交易日。– 表示未入榜，? 表示缺记录。回榜按可核的日榜历史统计。';
+    else if (foot && !foot.querySelector('.cr-note')) foot.prepend(make('span','cr-note','昨指上一交易日。排名从左到右，– 表示未入池，? 表示缺数据。新入榜含重新入池。重回榜按完整历史核实，历史不足标首见待核。新进前十含新入榜。'));
   }
-  draw(days.some(d=>!history[d]));
+  draw(!daily && days.some(d=>!history[d]));
   for (const n of nodes) {
     n.li.addEventListener('click',()=>detail(n));
     n.li.addEventListener('keydown',e=>{if (e.key==='Enter'||e.key===' ') detail(n);});
@@ -196,9 +245,10 @@
       if (!r.ok) return;
       const data = await r.json();
       if (data?.asof !== today || !data?.ranks || !valid(data.ranks[today]) ||
-          data.ranks[today].join(',') !== history[today].join(',')) return;
+          data.ranks[today].join(',') !== originalCodes.join(',')) return;
       if(data.schema===3 && data.changes?.[today] && Array.isArray(data.follow) &&
          Array.isArray(data.offList) && Array.isArray(data.funnel)) full=data;
+      if(daily)return;
       for (const d of days) {
         const codes = data.ranks[d];
         if (d === today || !valid(codes)) continue;
@@ -207,7 +257,7 @@
       }
     } catch {} finally {
       clearTimeout(timer);
-      draw();
+      if(!daily)draw();
       root.dispatchEvent(new CustomEvent("cvcp-history",{detail:full}));
     }
   }

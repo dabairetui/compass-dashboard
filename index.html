@@ -383,8 +383,8 @@ const spark=k=>{if(!k||k.length<2)return'';const c=k.slice(-40).map(r=>r[2]),mn=
 const row=x=>'<li class="rk t'+x.tier+(x.strong?' strong':'')+'" data-code="'+esc(x.code)+'" tabindex="0" role="button" aria-expanded="false"'+'><span class="no">'+x.rank+'</span><div class="nm"><b>'+esc(x.name)+'</b><small>'+esc(x.code)+(x.ind?' · '+esc(x.ind)+' <i class="ir'+(x.ind_rank<=x.ind_n*0.3?' hot':x.ind_rank>x.ind_n*0.7?' cold':'')+'">行业第'+x.ind_rank+'</i>':'')+'</small></div>'+spark(x.k)+'<div class="ms"><span>'+(x.close==null?'—':esc(x.close))+(x.chg==null?'':' <i class="'+cls(x.chg)+'">'+(x.chg>0?'+':'')+x.chg+'%</i>')+'</span><small>半年 '+(x.ret26==null?'—':(x.ret26>0?'+':'')+x.ret26+'%')+'</small></div>'+chip(x.tier)+'<p class="st">'+(x.verdict?'<b class="vd v'+x.tier+'">'+esc(x.verdict)+'</b> ':'')+esc(x.review?x.review.head:nice(x.status))+''+'</p></li>';
 const sumBar='<div class="tsum"><div class="t1"><b>'+(C[1]||0)+'</b><span>一档·临近突破</span></div><div class="t2"><b>'+(C[2]||0)+'</b><span>二档·正在收缩</span></div><div class="t3"><b>'+(C[3]||0)+'</b><span>三档·未成形</span></div></div>';
 const filt='<div class="flt" role="group" aria-label="筛选"><button data-f="all" aria-pressed="true">全部</button><button data-f="t12">一二档</button><button data-f="strong">强势延续</button></div>';
-h+=fold('买卖时机怎么判断（先看这里）','<ol class="how"><li><b>先选强股：</b>每周五从全市场重选观察池，平时每天收盘后把新满足趋势条件的股票补进来。</li><li><b>等它歇脚：</b>强股创新高后不追，等它横盘整理，回撤一次比一次小、成交量缩下来——这时卖的人越来越少。</li><li><b>画出买点：</b>整理区间最后一个高点叫“枢轴”（图上红色虚线），最后一个低点就是“止损”（绿色虚线）。</li><li><b>放量突破才买：</b>某天收盘站上枢轴（不超过3%）、成交量放大到平时1.5倍以上，第二天开盘买入。</li><li><b>先想好怎么卖：</b>跌到止损无条件卖；赚到1倍风险就把止损提到成本（不分批卖）；之后跌破20日线全部卖出。</li><li><b>控制每笔亏损：</b>每笔最多亏账户1%（现在弱市0.5%），所以止损越远、买得越少。</li></ol><p class="muted small">每只股票点开后有逐项点评：现在处在哪一步、具体在什么价格和成交量条件下会买、买多少、怎么卖。</p>');
-h+=sec('观察池排名',sumBar+filt+(L.length?'<ol class="rank">'+L.map(row).join("")+'</ol>':'<p class="muted">暂无观察池数据</p>')+'<p class="muted small">点任意一行展开近 70 日日线（含枢轴、止损和整理区间），并可跳转东方财富、雪球看实时行情。'+esc(T.note||'')+'</p>','共 '+L.length+' 只 · 行情 '+esc(T.asof||"")+' · 筛选 '+esc((s.watchlist_date||"").slice(0,10)));
+h+=fold('买卖时机怎么判断（先看这里）','<ol class="how"><li><b>先选强股：</b>每日观察榜按当日收盘重筛。正式交易池每周五重建，平日收盘增补。</li><li><b>等它歇脚：</b>强股创新高后不追，等它横盘整理，回撤一次比一次小、成交量缩下来——这时卖的人越来越少。</li><li><b>画出买点：</b>整理区间最后一个高点叫“枢轴”（图上红色虚线），最后一个低点就是“止损”（绿色虚线）。</li><li><b>放量突破才买：</b>某天收盘站上枢轴（不超过3%）、成交量放大到平时1.5倍以上，第二天开盘买入。</li><li><b>先想好怎么卖：</b>跌到止损无条件卖；赚到1倍风险就把止损提到成本（不分批卖）；之后跌破20日线全部卖出。</li><li><b>控制每笔亏损：</b>每笔最多亏账户1%（现在弱市0.5%），所以止损越远、买得越少。</li></ol><p class="muted small">每只股票点开后有逐项点评：现在处在哪一步、具体在什么价格和成交量条件下会买、买多少、怎么卖。</p>');
+h+=sec('观察池排名',sumBar+filt+(L.length?'<ol class="rank">'+L.map(row).join("")+'</ol>':'<p class="muted">暂无观察池数据</p>')+'<p class="muted small">点任意一行展开近 70 日日线（含枢轴、止损和整理区间），并可跳转东方财富、雪球看实时行情。'+esc(T.note||'')+'</p>','正式观察池 '+L.length+' 只 · 行情 '+esc(T.asof||"")+' · 日筛待核');
 h+=fold('最新盘后报告'+(V.report?'（'+esc(V.report.name.replace(".md",""))+'）':''),'<div class="md">'+(V.report?md(V.report.text):'<p class="muted">暂无</p>')+'</div>');
 const tr=(V.trades||[]).slice().reverse();
 h+=fold('全部成交（'+tr.length+' 笔）',tr.length?'<div class="tw"><table><tr><th>日期</th><th>股票</th><th>方向</th><th>价格</th><th>股数</th><th>费用</th><th>原因</th></tr>'+tr.map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+stk(t.code,t.name)+'</td><td class="'+(t.side=="买入"?"pos":"neg")+'">'+esc(t.side)+'</td><td>'+esc(t.price)+'</td><td>'+esc(t.shares)+'</td><td>'+esc(t.fee)+'</td><td style="text-align:left">'+esc(t.reason)+'</td></tr>').join("")+'</table></div>':'<p class="muted">暂无成交。</p>');
@@ -401,7 +401,7 @@ return '<div class="rvw"><div class="rvh"><b class="vd v'+x.tier+'">'+esc(r.verd
 function kline(x){const k=x.k||[];if(k.length<5)return'<p class="muted small">暂无日线</p>';
 const rw=(el.querySelector('.rank')||{}).clientWidth||640,W=Math.round(Math.min(900,Math.max(330,rw))),H=W<520?170:230,VH=W<520?36:48,PL=4,PR=44,n=k.length,cw=(W-PL-PR)/n;
 let hi=Math.max(...k.map(r=>r[3])),lo=Math.min(...k.map(r=>r[4]));if(x.pivot){hi=Math.max(hi,x.pivot);lo=Math.min(lo,x.stop)}
-const pad=(hi-lo)*0.07;hi+=pad;lo-=pad;const y=v=>((hi-v)/(hi-lo)*H).toFixed(1),vm=Math.max(...k.map(r=>r[5]))||1;
+const pad=(hi-lo)*0.07||0.01;hi+=pad;lo-=pad;const y=v=>((hi-v)/(hi-lo)*H).toFixed(1),vm=Math.max(...k.map(r=>r[5]))||1;
 let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=y(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(W-PR+4)+'" y="'+(+yy+4)+'" font-size="11" fill="var(--muted)">'+v.toFixed(v<10?2:1)+'</text>'}
 if(x.base_len&&x.base_len<n){const bx=PL+(n-x.base_len)*cw;g+='<rect x="'+bx.toFixed(1)+'" y="0" width="'+(W-PR-bx).toFixed(1)+'" height="'+H+'" fill="var(--accent)" opacity=".07"/><text x="'+(bx+4).toFixed(1)+'" y="'+(H-6)+'" font-size="11" fill="var(--accent)">整理 '+x.base_len+' 天</text>'}
 k.forEach((r,i)=>{const [d,o,c,hh,ll,v]=r,cx=PL+i*cw+cw/2,up=c>=o,col=up?'var(--up)':'var(--down)',bw=Math.max(1,cw*0.62);
@@ -412,17 +412,28 @@ g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y(x.stop)+'" y2="'+y(x.stop)+'" stro
 g+='<text x="'+PL+'" y="'+(H+14+VH+14)+'" font-size="11" fill="var(--muted)">'+esc(k[0][0])+'</text><text x="'+(W-PR)+'" y="'+(H+14+VH+14)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(k[n-1][0])+'</text>';
 const mkt=x.code.slice(0,2).toUpperCase(),num=x.code.slice(2);
 return '<svg viewBox="0 0 '+W+' '+(H+14+VH+20)+'" role="img" aria-label="'+esc(x.name)+'近'+n+'日日线">'+g+'</svg><div class="kfoot"><span>近 '+n+' 个交易日 · 红涨绿跌 · 下方为成交量</span><span class="klinks"><a href="https://quote.eastmoney.com/'+x.code+'.html" target="_blank" rel="noopener">东方财富行情 ↗</a><a href="https://xueqiu.com/S/'+mkt+num+'" target="_blank" rel="noopener">雪球 ↗</a></span></div>'}
-el.querySelectorAll('.rank li').forEach(li=>{const tog=()=>{const nx=li.nextElementSibling;if(nx&&nx.classList.contains('kp')){nx.remove();li.setAttribute('aria-expanded','false');return}
+function bindRankRows(){el.querySelectorAll('.rank li').forEach(li=>{const tog=()=>{const nx=li.nextElementSibling;if(nx&&nx.classList.contains('kp')){nx.remove();li.setAttribute('aria-expanded','false');return}
 const p=document.createElement('li');p.className='kp';p.innerHTML=revw(BY[li.dataset.code])+kline(BY[li.dataset.code]);li.after(p);li.setAttribute('aria-expanded','true')};
 li.addEventListener('click',tog);li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}})});
+}
+bindRankRows();
+const rankList=el.querySelector('.rank');
+if(rankList)rankList.renderDaily=stocks=>{
+  const content=stocks.map(row).join('');
+  stocks.forEach(x=>BY[x.code]=x);
+  rankList.innerHTML=content;
+  bindRankRows();
+  el.querySelector('.flt button[aria-pressed="true"]')?.click();
+};
 const mb=el.querySelector('.more');if(mb)mb.addEventListener('click',()=>{el.querySelectorAll('.rank li.rk[data-more]').forEach(li=>li.hidden=false);mb.remove()});
 el.querySelectorAll('.flt button').forEach(b=>b.addEventListener('click',()=>{if(mb&&mb.isConnected)mb.remove();el.querySelectorAll('.flt button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;el.querySelectorAll('.rank li.kp').forEach(p=>p.remove());el.querySelectorAll('.rank li.rk').forEach(li=>{li.hidden=f=='all'?false:f=='t12'?!(li.classList.contains('t1')||li.classList.contains('t2')):!li.classList.contains('strong')})}));
 }
 
 })();
 </script>
-<script src="cvcp-focus.js?v=20261228.2"></script>
-<script src="cvcp-rank.js?v=20261220.1"></script>
+<script src="cvcp-focus.js?v=20261228.3"></script>
+<script src="cvcp-daily.js?v=20261228.3"></script>
+<script src="cvcp-rank.js?v=20261228.3"></script>
 <script src="data/bingdian.js"></script>
 <script src="bingdian-view.js?v=20261223.2"></script>
 <script>
