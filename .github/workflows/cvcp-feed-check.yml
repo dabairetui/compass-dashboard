@@ -1,0 +1,32 @@
+name: Cvcp daily feed check
+on:
+  push:
+    branches: [cvcp-daily-screen-20261228]
+    paths: ['.github/workflows/cvcp-feed-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm daily market availability and adjusted fields
+        run: |
+          python -m pip install -q baostock==0.9.4
+          python - <<'PY'
+          import baostock as bs, socket
+          socket.setdefaulttimeout(16)
+          login=bs.login()
+          assert login.error_code=='0'
+          for day in ['2026-12-28','2026-12-25','2025-12-01']:
+              for call in [bs.query_daily_history_k_AStock,bs.query_daily_adjust_factor]:
+                  q=call(date=day)
+                  print(day,call.__name__,q.error_code,q.fields)
+                  n=0
+                  while q.next():
+                      row=q.get_row_data()
+                      if n==0 or 'sh.601107' in row or 'sh.000300' in row or 'sh.510300' in row: print(row)
+                      n+=1
+                  print('rows',n,flush=True)
+          bs.logout()
+          PY
