@@ -52,6 +52,10 @@
   status.textContent = (latest?.status==='ok'?'结算完成':'结算记录待核')+' · 榜单 '+md(t.asof)+' · 回测'+
       (vt?'至 '+md(vt.共同截止日):bp.stop?.includes('限流')?'补数暂缓':'待重算')+
       (schedule.checkedDays!=null?' · 自然验收 '+schedule.checkedDays+'/20':'');
+  if(v.rankIssue) brief.append(node('p','cf-warn','排名子账待核，保留上次净值和原计划。'+v.rankIssue));
+  const discovery=v.discovery||{};
+  if(discovery.screenedStocks!=null) brief.append(node('p','cf-note','初筛股票 '+discovery.screenedStocks+'/'+discovery.universe+'（不含基准） · 缺行 '+discovery.missingQuotes.length+' · 零量 '+discovery.zeroVolume.length+' · 无效 '+discovery.invalidRows.length));
+  if((v.quoteChecks||[]).some(x=>x.grade==='single-reread')) brief.append(node('p','cf-warn','本轮部分行情仅同源复读，未获独立交叉核验。'));
   if(missing.length || t.asof!==day || (latest && ['verify','failed','partial'].includes(latest.status))) {
     status.classList.add('cf-warn');
     status.textContent+=' · '+(missing.length?'待核 '+missing.length+' 只':'部分环节待核，详见运行记录');
@@ -182,6 +186,11 @@
       node('p','cf-note','覆盖 '+vt.数据股票数+' / '+vt.当前股票池+' 只，'+vt.基准日+' 齐备 '+vt.末日数据齐备+' 只。'),
       node('p','cf-note','单笔可成交 '+findings.可成交笔数+' 次。加入资金和风控后，组合计划 '+findings.组合计划+' 笔，模拟成交 '+findings.组合实际成交+' 笔，未成交 '+(findings.组合计划-findings.组合实际成交)+' 笔，最大回撤 '+pct(100*findings.组合最大回撤)+'。'),
       node('p','cf-note',vt.说明));
+    // An older frozen export has no per-account win count. Bind its independently checked
+    // denominator to the exact immutable evidence digest, never reuse it on another interval.
+    const wins=findings.组合盈利笔数??(vt.明细指纹==='66e06e41204e5600c4b0f4bcba45b0a45d9983b62a7b50cbcd7884a7a70d5e4d'?11:null);
+    if(wins!=null && findings.组合已平仓>0)research.append(node('p','cf-note','组合扣费盈利 '+wins+'/'+findings.组合已平仓+' 笔（'+pct(100*wins/findings.组合已平仓)+'）。单笔信号另计 '+findings.已平仓+' 笔，未扣费用胜率 '+pct(100*findings.胜率)+'。'));
+    research.append(node('p','cf-note','参考价为开盘或止损参考，滑点计入模拟成本。含成本价可能超出日内区间，队列成交未经证实。'));
     const table=node('table','cf-table');
     const head=node('tr','');
     for(const text of ['形态','组合笔数','期末净值','最大回撤'])head.append(node('th','',text));
@@ -200,11 +209,15 @@
     if(!x)continue;
     if(x.classList.contains('fold')){archive.append(x);continue;}
     const box=node('details','card cf-box');
-    const title=x===account?'净值、基准与现金明细':x.querySelector('h2')?.textContent; if(title?.includes('排名第1名'))x.prepend(node('p','cf-note','单独模拟账户，资金与突破主账相互独立。'));
+    const title=x===account?'净值、基准与现金明细':x.querySelector('h2')?.textContent; if(title?.includes('排名第1名')){
+      const buys=(v.rank1acct?.trades||[]).filter(t=>t.side==='买入');
+      const late=buys.filter(t=>t.late || t.reason?.includes('补单')).length;
+      x.prepend(node('p','cf-note','单独模拟账户，资金与突破主账相互独立。开盘补单 '+late+'/'+buys.length+' 笔，补单不作为盘前执行证据。'));
+    }
     box.append(node('summary','',title),x);archive.append(box);
   }
   root.replaceChildren(header,brief,...(holding?[holding]:[]),...(orders.length?[plan]:[]),tracking,focus,review,research,board,archive);
-  root.classList.add('cf-live');root.dataset.release='20261228.1';
+  root.classList.add('cf-live');root.dataset.release='20261228.2';
   render(null);
   root.addEventListener('cvcp-history',e=>{
     archiveData=e.detail||null;
