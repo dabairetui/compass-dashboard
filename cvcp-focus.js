@@ -90,8 +90,41 @@
     button.append(head,price,node('span','cf-why',shape+why.join(' · ')));
     button.addEventListener('click',()=>detail(x.code));return button;
   }
-  const stats=panel('入榜后走势','观察统计 · 不计为模拟成交');
+  const stats=panel('原入榜统计','入榜收盘起算');
   const off=panel('离榜跟踪','按最近在榜日倒序');
+  const tracking=node('details','card ct-panel');
+  const toggle=node('summary','head');
+  toggle.append(node('b','','跟踪复盘'),node('small','muted','按档查看 · 次日开盘起算'));
+  const output=node('div','ct-body'), legacy=node('details','ct-old');
+  legacy.append(node('summary','','原入榜收盘统计与离榜日期'),stats,off);
+  tracking.append(toggle,output,legacy);
+  const style=node('link','');
+  style.rel='stylesheet';style.href='cvcp-tracking.css?v=20261228.1';document.head.append(style);
+  let archiveData,loading=false,loaded=false;
+  async function showReport(){
+    if(!tracking.open||loading||loaded)return;
+    if(!archiveData){
+      output.textContent=archiveData===undefined?'正在核对榜单日期…':'历史榜单待核，暂不计算。';
+      return;
+    }
+    loading=true;
+    output.textContent='正在读取逐日记录…';
+    try{
+      const [{loadReport},{mountCvcpTracking}]=await Promise.all([
+        import('./cvcp-tracking.js?v=20261228.1'),import('./cvcp-tracking-ui.js?v=20261228.1')]);
+      const report=await loadReport(v,archiveData);
+      mountCvcpTracking(output,report);
+      toggle.lastElementChild.textContent=md(report.asof)+' · 次日开盘起算';
+      loaded=true;
+    }catch{
+      output.textContent='历史数据未核齐，展开重试。';
+    }finally{loading=false;}
+  }
+  tracking.addEventListener('toggle',showReport);
+  if(new URLSearchParams(window.location.search).get('review')==='tracking'&&window.location.hash==='#vcp'){
+    tracking.open=true;
+    window.requestAnimationFrame?.(()=>tracking.scrollIntoView({block:'start'}));
+  }
   function render(history) {
     const rec=history?.changes?.[day], entries=rec?.entries;
     const active=Array.isArray(entries)?entries:[];
@@ -170,8 +203,12 @@
     const title=x===account?'净值、基准与现金明细':x.querySelector('h2')?.textContent; if(title?.includes('排名第1名'))x.prepend(node('p','cf-note','单独模拟账户，资金与突破主账相互独立。'));
     box.append(node('summary','',title),x);archive.append(box);
   }
-  root.replaceChildren(header,brief,...(holding?[holding]:[]),...(orders.length?[plan]:[]),focus,review,stats,research,board,off,archive);
-  root.classList.add('cf-live');root.dataset.release='20261220.1';
+  root.replaceChildren(header,brief,...(holding?[holding]:[]),...(orders.length?[plan]:[]),tracking,focus,review,research,board,archive);
+  root.classList.add('cf-live');root.dataset.release='20261228.1';
   render(null);
-  root.addEventListener('cvcp-history',e=>render(e.detail));
+  root.addEventListener('cvcp-history',e=>{
+    archiveData=e.detail||null;
+    render(archiveData);
+    void showReport();
+  });
 })();
