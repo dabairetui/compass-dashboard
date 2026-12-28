@@ -98,13 +98,13 @@
   const off=panel('离榜跟踪','按最近在榜日倒序');
   const tracking=node('details','card ct-panel');
   const toggle=node('summary','head');
-  toggle.append(node('b','','跟踪复盘'),node('small','muted','按档查看 · 次日开盘起算'));
+  toggle.append(node('b','','原正式榜跟踪复盘'),node('small','muted','按档查看 · 次日开盘起算'));
   const output=node('div','ct-body'), legacy=node('details','ct-old');
   legacy.append(node('summary','','原入榜收盘统计与离榜日期'),stats,off);
   tracking.append(toggle,output,legacy);
   const style=node('link','');
   style.rel='stylesheet';style.href='cvcp-tracking.css?v=20261228.1';document.head.append(style);
-  let archiveData,loading=false,loaded=false;
+  let archiveData,daily,loading=false,loaded=false;
   async function showReport(){
     if(!tracking.open||loading||loaded)return;
     if(!archiveData){
@@ -131,20 +131,23 @@
   }
   function render(history) {
     const rec=history?.changes?.[day], entries=rec?.entries;
-    const active=Array.isArray(entries)?entries:[];
+    const active=daily?daily.added.map(code=>({code,kind:daily.returns.includes(code)?'return':'added'})):Array.isArray(entries)?entries:[];
+    const stocks=daily?new Map(daily.rows.map(x=>[x.code,x])):byCode;
+    const closeTo=daily?daily.rows.filter(x=>x.tier===1):near;
     const used=new Set();
-    const labels={first:'首次入榜',unknown:'首见待核',return:'重回榜'};
+    const labels={added:'日榜新增',first:'首次入榜',unknown:'首见待核',return:'重回榜'};
     const list=[];
-    for(const key of ['first','unknown','return'])for(const e of active.filter(e=>e.kind===key)){
-      const x=byCode.get(e.code);if(!x || used.has(e.code))continue;
+    for(const key of ['added','first','unknown','return'])for(const e of active.filter(e=>e.kind===key)){
+      const x=stocks.get(e.code);if(!x || used.has(e.code))continue;
       used.add(e.code);
       const title=labels[e.kind]+(e.previous?' · '+md(e.previous)+' 在榜':'')+(x.tier===1?' · 临近':'');
       list.push(focusRow(x,title));
     }
-    for(const x of near)if(!used.has(x.code))list.push(focusRow(x,'临近突破'));
+    for(const x of closeTo)if(!used.has(x.code))list.push(focusRow(x,'临近突破'));
     const cnt=key=>active.filter(e=>e.kind===key).length;
     entryLine.textContent=(entries?'新入榜 '+entries.length+' 只，其中重回 '+cnt('return')+'、首次 '+cnt('first')+'、首见待核 '+cnt('unknown'):'相邻榜单待核，无法统计新入榜')+' · 临近 '+near.length+' 只';
-    if(Array.isArray(added))entryLine.textContent+='。日增补 '+added.length+' 只，结算后观察池 '+rows.length+' 只。';
+    if(daily)entryLine.textContent=(daily.comparable?'日榜新增 '+daily.added.length+' 只（含回榜 '+daily.returns.length+' 只）':'上日榜单待核')+' · 临近 '+closeTo.length+' 只';
+    else if(Array.isArray(added))entryLine.textContent+='。日增补 '+added.length+' 只，结算后观察池 '+rows.length+' 只。';
     picks.replaceChildren(...(list.length?list:[node('p','cf-note','暂无可核实的新入榜或临近突破标的')]));
     if(!history) {
       stats.replaceChildren(stats.firstElementChild,node('p','cf-note','历史榜单待核，统计暂缺。'));
@@ -216,9 +219,13 @@
     }
     box.append(node('summary','',title),x);archive.append(box);
   }
-  root.replaceChildren(header,brief,...(holding?[holding]:[]),...(orders.length?[plan]:[]),tracking,focus,review,research,board,archive);
-  root.classList.add('cf-live');root.dataset.release='20261228.2';
+  root.replaceChildren(header,brief,...(holding?[holding]:[]),...(orders.length?[plan]:[]),tracking,board,focus,review,research,archive);
+  root.classList.add('cf-live');root.dataset.release='20261228.3';
   render(null);
+  root.addEventListener('cvcp-daily',e=>{
+    daily=e.detail;
+    render(archiveData);
+  });
   root.addEventListener('cvcp-history',e=>{
     archiveData=e.detail||null;
     render(archiveData);

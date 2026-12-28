@@ -139,3 +139,10 @@
 #vcp .cf-box .kv b{overflow-wrap:anywhere}
 @media(max-width:720px){#vcp .cf-grid,#vcp .cf-off{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:375px){#vcp .cf-price,#vcp .cf-why,#vcp .cf-table{font-size:12px}#vcp .cf-off-row small{display:none}}
+#vcp .cr-scope{font-size:12px;color:var(--label2)}
+#vcp .cr-scope summary,#vcp .cr-follow summary{font-size:12px;line-height:1.45;cursor:pointer}
+#vcp .cr-scope p{margin:6px 0 0}
+#vcp .cr-follow-more{flex-basis:100%;overflow-wrap:anywhere}
+#vcp .cr-list p{margin:3px 0 8px;overflow-wrap:anywhere}
+#vcp .cr-follow-row+.cr-follow-row{border-top:1px solid var(--line)}
+#vcp .cv-board[data-mode="formal"] .head span{color:var(--orange)}
