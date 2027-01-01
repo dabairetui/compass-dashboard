@@ -1,0 +1,34 @@
+/* Keep the public forward comparison self-contained in the Cvcp tab. */
+#cvcp-protection {
+  --cp-note:var(--cf-muted,var(--label2));
+  --cp-accent:#176364;
+  --cp-risk:#934805;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+[data-scheme="dark"] #cvcp-protection {--cp-accent:#84d8d3;--cp-risk:#ffc073}
+#cvcp-protection .head {align-items:baseline;gap:3px 10px}
+#cvcp-protection h2 {font-size:18px}
+#cvcp-protection :is(p,ul,li) {margin:0;padding:0}
+#cvcp-protection :is(p,small) {color:var(--cp-note);font-size:13px;line-height:1.55}
+#cvcp-protection .cp-flag {color:var(--cp-risk);font-weight:600}
+#cvcp-protection .cp-main {color:var(--cp-accent);font-weight:600}
+#cvcp-protection .cp-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:12px;background:var(--fill2);padding:7px 0}
+#cvcp-protection .cp-stats div {display:grid;text-align:center;padding:1px 3px;gap:2px}
+#cvcp-protection .cp-stats div+div {border-left:1px solid var(--sep)}
+#cvcp-protection .cp-stats b {font:650 20px var(--font-r)}
+#cvcp-protection .cp-stats small {font-size:12px}
+#cvcp-protection .cp-brief {display:grid;gap:4px}
+#cvcp-protection details {border-top:1px solid var(--sep)}
+#cvcp-protection summary {font-size:14px;line-height:1.5;padding:9px 0 2px;font-weight:550}
+#cvcp-protection .cp-compare {display:grid;gap:4px;padding:9px 10px;border-radius:12px;background:var(--fill2)}
+#cvcp-protection .cp-pair {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;justify-content:space-between;font-size:14px;line-height:1.5}
+#cvcp-protection .cp-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 18px;list-style:none}
+#cvcp-protection li {display:grid;gap:3px;align-content:start;min-width:0;padding:9px 0;border-bottom:1px solid var(--sep)}
+#cvcp-protection li:last-child {border-bottom:none}
+#cvcp-protection li .cp-pair b{font-size:15px}
+#cvcp-protection li .cp-pair span{font-size:13px;color:var(--cp-note)}
+#cvcp-protection details>p {padding-top:6px}
+#cvcp-protection summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:365px){#cvcp-protection .cp-stats small{font-size:11px}}
+
