@@ -17,12 +17,12 @@ def bars(row, day):
             result[date]=b[1:5]
     return result
 
-def build(daily, v, replay, previous=None):
+def build(daily, v, replay, previous=None, early=None):
     day=daily['asof']
     dates=sorted({x['date'] for x in v['nav'] if x['date']<=day})
     assert dates[-1]==day
     formal={d:[x[0] for x in frame['rows']] for d,frame in replay.get('days',{}).items() if d<=daily['formalThrough']}
-    hist={**formal,**daily['history']}
+    hist={**(early or {}).get('history',{}),**formal,**daily['history']}
     books={d:set(ids) for d,ids in hist.items()}
     originals={r['code']:r for r in v['tiers']['list']}
     prev=previous if previous and len(dates)>1 and previous.get('asof')==dates[-2] else {}
@@ -40,7 +40,7 @@ def build(daily, v, replay, previous=None):
         i=len(dates)-1
         while i>0 and dates[i-1] in books and code in books[dates[i-1]]:
             i-=1
-        known=i>0 and dates[i-1] in books and code not in books[dates[i-1]]
+        known=(i>0 and dates[i-1] in books and code not in books[dates[i-1]]) or (i==0 and dates[0]==(early or {}).get('initialDate'))
         old=prior_rows.get(code,{})
         if code in prev.get('pending',[]): known=False
         # When the rolling rank history begins mid-spell, keep the prior confirmed entry.

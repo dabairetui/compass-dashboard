@@ -1,6 +1,6 @@
 --- a/engine/publish.py
 +++ b/engine/publish.py
-@@ -122,6 +122,29 @@
+@@ -122,6 +122,30 @@
                  raise ValueError('日榜发布目标不符')
              day=verified_daily(daily,git('show',base+':'+VCP,binary=True),git('show',base+':'+fn,binary=True))
              files[fn]=daily
@@ -23,7 +23,8 @@
 +                else:
 +                    result=metric.build(json.loads(daily),
 +                        parse(git('show',base+':'+VCP,binary=True),'VCP'),
-+                        json.loads(git('show',base+':data/cvcp-replay.json',binary=True)),prior_metric)
++                        json.loads(git('show',base+':data/cvcp-replay.json',binary=True)),prior_metric,
++                        json.loads(git('show',base+':data/cvcp-early-membership.json',binary=True)))
 +                files[path]=(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n').encode()
 +            except (RuntimeError,ValueError,KeyError,TypeError,OSError,AssertionError,AttributeError) as problem:
 +                print('入榜涨幅单独待核：'+str(problem)[:140],file=sys.stderr)
