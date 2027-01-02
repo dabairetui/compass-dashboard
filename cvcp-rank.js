@@ -265,5 +265,27 @@
       root.dispatchEvent(new CustomEvent("cvcp-history",{detail:full}));
     }
   }
-  await fill();
+  async function entryGains() {
+    if (!daily) return;
+    try {
+      const res=await fetch('data/cvcp-entry-gains.json',{cache:'no-cache'});
+      if(!res.ok)return;
+      const data=await res.json();
+      if(data.schema!==1 || data.asof!==today || !Array.isArray(data.order) ||
+         data.order.join(',')!==daily.rows.map(x=>x.code).join(','))return;
+      for(const {li,stock} of nodes){
+        const cell=li.querySelector('.cr-gain'),x=data.rows?.[stock.code];
+        if(!cell||!x)continue;
+        if(x.status==='valid' && Number.isFinite(x.gain)){
+          cell.textContent='入榜后 '+(x.gain>0?'+':'')+x.gain.toFixed(2)+'%';
+          cell.classList.add(x.gain>0?'cr-up':x.gain<0?'cr-down':'cr-flat');
+          cell.title='本轮入榜 '+x.entry+'；'+x.start+' 开盘 '+x.open.toFixed(2)+' 起算，至 '+today+' 收盘。';
+        }else {
+          cell.textContent='入榜后 '+({pending:'待次日',history:'首见待核',price:'行情待核'}[x.status]||'待核');
+          cell.title=x.entry?'本轮入榜 '+x.entry+'，等待可核的次日开盘或最新收盘。':'此前榜单不完整，无法确认本轮实际入榜日。';
+        }
+      }
+    } catch {}
+  }
+  await Promise.all([fill(),entryGains()]);
 })();

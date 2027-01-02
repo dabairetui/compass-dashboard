@@ -48,7 +48,7 @@
 @media (max-width:725px){
   #vcp .cv-board .rk{grid-template-columns:27px minmax(0,1fr) 56px 98px;grid-template-areas:"no nm mv ms" "no tr tr st";gap:3px 6px}
   #vcp .cv-board .rk .no{align-self:start;padding-top:1px}
-  #vcp .cv-board .st{text-align:right;font-size:11px;justify-self:end;min-width:0;max-width:100%;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1.35}
+  #vcp .cv-board .st{text-align:right;font-size:11px;justify-self:end;min-width:0;max-width:100%;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
   #vcp .cv-board .spk{display:none}
   #vcp .cv-board .rk:after{left:38px}
   #vcp .cv-board .tsum div{flex-wrap:wrap;gap:2px 5px;padding:6px 8px}
@@ -146,3 +146,11 @@
 #vcp .cr-list p{margin:3px 0 8px;overflow-wrap:anywhere}
 #vcp .cr-follow-row+.cr-follow-row{border-top:1px solid var(--line)}
 #vcp .cv-board[data-mode="formal"] .head span{color:var(--orange)}
+
+/* Keep the observation label and the full standard verdict on one line. */
+#vcp .cv-board .rk .cr-gain{display:block;white-space:nowrap;font-size:11px}
+#vcp .cv-board .rk .cr-gain.cr-up{color:var(--up)}
+#vcp .cv-board .rk .cr-gain.cr-down{color:var(--down)}
+#vcp .cv-board .rk .st .vd{white-space:nowrap}
+@media(max-width:725px){#vcp .cv-board .rk .st{font-size:10px;overflow:visible;max-width:none}}
+@media(max-width:384px){#vcp .cv-board .rk .st{font-size:9.5px} #vcp .cv-board .rk .cr-gain{font-size:10px}}

@@ -1,0 +1,32 @@
+--- a/engine/publish.py
++++ b/engine/publish.py
+@@ -122,6 +122,29 @@
+                 raise ValueError('日榜发布目标不符')
+             day=verified_daily(daily,git('show',base+':'+VCP,binary=True),git('show',base+':'+fn,binary=True))
+             files[fn]=daily
++            # Observation metric only. Its failure must not hold the verified daily list.
++            try:
++                import importlib.util
++                spec=importlib.util.spec_from_file_location('cvcp_entry_gains',pub/'tools/cvcp_entry_gains.py')
++                metric=importlib.util.module_from_spec(spec)
++                spec.loader.exec_module(metric)
++                path='data/cvcp-entry-gains.json'
++                try:
++                    prior_metric=json.loads(git('show',base+':'+path,binary=True))
++                except RuntimeError:
++                    prior_metric=None
++                if prior_metric and prior_metric.get('asof')==day:
++                    # A same-date retry must preserve its already verified anchor.
++                    if prior_metric.get('order')!=json.loads(daily)['history'][day]:
++                        raise ValueError('入榜涨幅与同日顺序不一致')
++                    result=prior_metric
++                else:
++                    result=metric.build(json.loads(daily),
++                        parse(git('show',base+':'+VCP,binary=True),'VCP'),
++                        json.loads(git('show',base+':data/cvcp-replay.json',binary=True)),prior_metric)
++                files[path]=(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n').encode()
++            except (RuntimeError,ValueError,KeyError,TypeError,OSError,AssertionError,AttributeError) as problem:
++                print('入榜涨幅单独待核：'+str(problem)[:140],file=sys.stderr)
+             stamp_text=day
+         else:
+             for p, name in ((DASH,'DASH'),(VCP,'VCP')):
