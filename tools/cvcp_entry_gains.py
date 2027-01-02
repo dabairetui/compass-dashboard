@@ -19,10 +19,19 @@ def bars(row, day):
 
 def build(daily, v, replay, previous=None, early=None):
     day=daily['asof']
-    dates=sorted({x['date'] for x in v['nav'] if x['date']<=day})
+    # Preserve the exact daily order rather than the five/20-day display window.
+    archive=(previous or {}).get('rankHistory',{})
+    dates=sorted({x['date'] for x in v['nav'] if x['date']<=day}|{d for d in archive.get('dates',[]) if d<=day})
     assert dates[-1]==day
     formal={d:[x[0] for x in frame['rows']] for d,frame in replay.get('days',{}).items() if d<=daily['formalThrough']}
-    hist={**(early or {}).get('history',{}),**formal,**daily['history']}
+    ranks={**(early or {}).get('ranks',{}),**formal,**daily['history'],**archive.get('ranks',{})}
+    # The exact current publication has priority, prior visible daily orders are retained.
+    ranks[day]=daily['history'][day]
+    members={d:ids for d,ids in (early or {}).get('history',{}).items() if d not in ranks}
+    members={**archive.get('membersOnly',{}),**members}
+    members={d:ids for d,ids in members.items() if d not in ranks}
+    pending={**archive.get('pending',{}),day:daily.get('pending',[])}
+    hist={**members,**ranks}
     books={d:set(ids) for d,ids in hist.items()}
     originals={r['code']:r for r in v['tiers']['list']}
     prev=previous if previous and len(dates)>1 and previous.get('asof')==dates[-2] else {}
@@ -40,7 +49,7 @@ def build(daily, v, replay, previous=None, early=None):
         i=len(dates)-1
         while i>0 and dates[i-1] in books and code in books[dates[i-1]]:
             i-=1
-        known=(i>0 and dates[i-1] in books and code not in books[dates[i-1]]) or (i==0 and dates[0]==(early or {}).get('initialDate'))
+        known=(i>0 and dates[i-1] in books and code not in books[dates[i-1]] and code not in pending.get(dates[i-1],[])) or (i==0 and dates[0]==(early or {}).get('initialDate'))
         old=prior_rows.get(code,{})
         if code in prev.get('pending',[]): known=False
         # When the rolling rank history begins mid-spell, keep the prior confirmed entry.
@@ -71,7 +80,8 @@ def build(daily, v, replay, previous=None, early=None):
                     else: cur['status']='price'
                 else: cur['status']='price'
         result[code]=cur
-    return {'schema':1,'asof':day,'order':[x['code'] for x in daily['rows']], 'pending':daily.get('pending',[]),'rows':result}
+    return {'schema':1,'asof':day,'order':[x['code'] for x in daily['rows']], 'pending':daily.get('pending',[]),'rows':result,
+            'rankHistory':{'dates':dates,'ranks':ranks,'membersOnly':members,'pending':pending}}
 
 def payload(v):
     return json.loads(v.decode().strip().split('=',1)[1].rstrip(';'))

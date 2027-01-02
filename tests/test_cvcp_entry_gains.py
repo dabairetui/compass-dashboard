@@ -41,6 +41,22 @@ class EntryGains(unittest.TestCase):
         early={'initialDate':self.days[0],'history':{self.days[0]:[code]}}
         result=build(daily,v,{},early=early)['rows'][code]
         self.assertEqual((result['entry'],result['start'],result['gain']),(self.days[0],self.days[1],50))
+    def test_full_archive_keeps_first_entry_and_missing_rank(self):
+        code=self.code
+        day=self.days[-1]
+        row={'code':code,'close':12,'k':[['12-30',10,12,12,10,1]]}
+        old={'asof':self.days[-2],'rows':{}, 'rankHistory':{'dates':self.days[:-1],
+          'ranks':{self.days[1]:[code],self.days[2]:[],self.days[3]:[]},
+          'membersOnly':{self.days[0]:[code]},'pending':{self.days[2]:[]}}}
+        daily={'asof':day,'formalThrough':self.days[1],'rows':[row],
+          'history':{self.days[-2]:[],day:[code]},'pending':[]}
+        v={'nav':[{'date':d} for d in self.days[-2:]],'tiers':{'list':[row]}}
+        result=build(daily,v,{},previous=old)
+        self.assertEqual(result['rankHistory']['dates'],self.days)
+        self.assertEqual(result['rankHistory']['membersOnly'][self.days[0]],[code])
+        self.assertEqual(result['rankHistory']['ranks'][self.days[1]],[code])
+        self.assertEqual(result['rankHistory']['ranks'][self.days[2]],[])
+        self.assertEqual(result['rows'][code]['entry'],day)
     def test_pending_does_not_confirm_exit(self):
         prev={'asof':self.days[-2],'rows':{},'pending':[self.code]}
         k=[['12-30',10,11,11,9,1]]

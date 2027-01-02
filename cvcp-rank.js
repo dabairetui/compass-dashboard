@@ -21,7 +21,7 @@
     if (valid(codes)) for (const x of t.list) if (x.name) names[x.code]=x.name;
     return valid(codes) ? codes : null;
   }
-  let full = null;
+  let full = null, entryData = null;
   const names = Object.create(null);
   const history = Object.create(null);
   history[today] = snapshot(v,today);
@@ -144,6 +144,38 @@
     if (x.ind && x.ind_rank && !panel.querySelector('.cr-ind'))
       panel.prepend(make('p','cr-ind',x.name+' · '+x.ind+' · 行业第'+x.ind_rank+'名'));
     panel.prepend(line);
+    panel.querySelector('.cr-rank-history')?.remove();
+    const historyBlock=make('section','cr-rank-history');
+    const archive=entryData?.rankHistory;
+    if(!archive || !Array.isArray(archive.dates)) {
+      historyBlock.append(make('p','cr-history-note','完整入榜排名待核；上方为最近五个交易日。'));
+    } else {
+      const code=x.code, a=archive.ranks||{}, m=archive.membersOnly||{}, pending=archive.pending||{};
+      const dateList=archive.dates.filter(dayOK);
+      const first=dateList.findIndex(d=>a[d]?.includes(code)||m[d]?.includes(code));
+      if(first>=0){
+        const series=dateList.slice(first).map(d=>{
+          const n=a[d]?.indexOf(code);
+          return {d,rank:n>=0?n+1:null,label:n>=0?'第'+(n+1)+'名':m[d]?.includes(code)?'在榜未排名':pending[d]?.includes(code)?'待核':Array.isArray(a[d])||Array.isArray(m[d])?'未入榜':'缺档'};
+        });
+        const ranked=series.filter(r=>r.rank!==null);
+        const earliest=series[0],current=entryData.rows?.[code];
+        const title=make('h3','','首次入榜至今 · 每日排名');
+        const meta=make('p','cr-history-note','首榜 '+earliest.d+(current?.entry&&current.entry!==earliest.d?' · 本轮 '+current.entry:'')+' · '+series.length+'个交易日');
+        const stats=make('p','cr-history-note',ranked.length?'最高第'+Math.min(...ranked.map(r=>r.rank))+'名 · 前十 '+ranked.filter(r=>r.rank<=10).length+'天':'尚无原始名次');
+        const grid=make('div','cr-history-grid');
+        for(const r of series){
+          const cell=make('div','cr-history-day'+(r.rank!==null&&r.rank<=10?' cr-history-top':'')+(r.d===today?' cr-history-current':''));
+          cell.title=r.d+' '+r.label;
+          cell.append(make('small','',r.d.slice(2)),make('b','',r.label));
+          grid.append(cell);
+        }
+        historyBlock.append(title,meta,stats,grid);
+        if(series.some(r=>r.label==='在榜未排名'||r.label==='缺档'||r.label==='待核'))
+          historyBlock.append(make('p','cr-history-note','早期只有观察池成员记录，未保存名次；缺档或待核不视为出榜。'));
+      } else historyBlock.append(make('p','cr-history-note','未找到可确认的历史入榜记录。'));
+    }
+    line.after(historyBlock);
   }
   const tracking = make('details','cr-follow');
   const toggle = make('summary','');
@@ -273,6 +305,7 @@
       const data=await res.json();
       if(data.schema!==1 || data.asof!==today || !Array.isArray(data.order) ||
          data.order.join(',')!==daily.rows.map(x=>x.code).join(','))return;
+      entryData=data;
       for(const {li,stock} of nodes){
         const cell=li.querySelector('.cr-gain'),x=data.rows?.[stock.code];
         if(!cell||!x)continue;
@@ -285,6 +318,8 @@
           cell.title=x.entry?'本轮入榜 '+x.entry+'，等待可核的次日开盘或最新收盘。':'此前榜单不完整，无法确认本轮实际入榜日。';
         }
       }
+      // Also refresh any row expanded before the request returned.
+      for(const node of nodes) detail(node);
     } catch {}
   }
   await Promise.all([fill(),entryGains()]);
